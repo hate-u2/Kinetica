@@ -28,6 +28,9 @@ Kinetica is a client side Fabric mod that aims to make your PvP experience more 
 - Improved explosion sounds (off by default)
 - Ambient ducking, so the fight cuts through the surrounding noise
 
+### Hitboxes
+- Player-only hitboxes in your own colour or following your music, toggled with H
+
 ### Motion Blur
 - Motion blur, off by default (Advanced menu)
 - Trail, light trail and zoom styles, your own trail colour with 3 presets, and a clear middle for aiming

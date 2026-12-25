@@ -1,2 +1,2 @@
 package net.minecraft;
-public class class_746 extends class_1657{}
+public class class_746 extends class_742{}

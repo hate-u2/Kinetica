@@ -22,7 +22,7 @@ import net.minecraft.class_4185.class_7840;
 
 @Environment(EnvType.CLIENT)
 public final class EffectsScreen extends class_437 {
-   private static final List<String> CATEGORIES = List.of("Camera", "Mace", "Sword PvP", "Particles", "Visuals", "Motion Blur", "Events", "Audio", "HUD", "Cosmetics", "Totem & Wind", "Music");
+   private static final List<String> CATEGORIES = List.of("Camera", "Mace", "Sword PvP", "Particles", "Visuals", "Hitboxes", "Motion Blur", "Events", "Audio", "HUD", "Cosmetics", "Totem & Wind", "Music");
    private final class_437 parent;
    private String selectedCategory = "Camera";
    private String selectedMacePage = "Main";
@@ -41,7 +41,7 @@ public final class EffectsScreen extends class_437 {
    private int scrollTop, scrollBottom, maxScroll, scrollOffset;
 
    public EffectsScreen(class_437 parent) {
-      super(class_2561.method_43470("Kinetica 4.2.30"));
+      super(class_2561.method_43470("Kinetica 4.2.31"));
       this.parent = parent;
    }
 
@@ -284,6 +284,14 @@ public final class EffectsScreen extends class_437 {
             this.head("Anchor shockwaves");
             this.sliders("Anchor shockwave", "Anchor shockwave spread");
          }
+         case "Hitboxes" -> {
+            this.head("Player hitboxes (press your hitbox key to toggle)");
+            this.flag("Player hitboxes", Hitboxes.enabled, v -> { Hitboxes.enabled = v; KineticaFx.saveConfig(); });
+            this.head("Colour");
+            this.buildHitboxColor();
+            this.head("With your music (turn music on first)");
+            this.musicOnly("Follow the music", Hitboxes.music, v -> { Hitboxes.music = v; KineticaFx.saveConfig(); });
+         }
          case "Motion Blur" -> {
             this.head("Motion blur");
             this.flag("Motion blur", MotionBlur.enabled, v -> { MotionBlur.enabled = v; KineticaFx.saveConfig(); });
@@ -336,6 +344,25 @@ public final class EffectsScreen extends class_437 {
          button.field_22763 = MusicFx.enabled;
          return button;
       });
+   }
+
+   private void buildHitboxColor() {
+      class_339 field = this.full((x, y, w) -> {
+         class_342 box = new class_342(this.field_22793, x, y, w, 20, class_2561.method_43470("Hitbox colour"));
+         box.method_1880(7);
+         box.method_47404(class_2561.method_43470("#FFFFFF"));
+         box.method_1890(v -> v.matches("#?[0-9a-fA-F]{0,6}"));
+         box.method_1852(Hitboxes.color);
+         box.method_47400(class_7919.method_47407(class_2561.method_43470("Type a hex colour for your hitboxes.")));
+         box.method_1863(v -> {
+            String hex = MotionBlur.hex(v);
+            if (hex.isEmpty()) return;   // still typing
+            Hitboxes.color = hex;
+            KineticaFx.saveConfig();
+         });
+         return box;
+      });
+      this.swatches.add(new Swatch(field, () -> Hitboxes.color));
    }
 
    // type a hex colour, then save the ones you like
@@ -1220,6 +1247,8 @@ public final class EffectsScreen extends class_437 {
       }
       String exactDescription = switch (label) {
          case "Sword PvP" -> "Configure separate cosmetic feedback for swords, axes, shields, bows, and crossbows.";
+         case "Player hitboxes" -> "Boxes around players only. Invisible players stay hidden.";
+         case "Follow the music" -> "New colour and thicker lines on each beat.";
          case "Motion blur" -> "Smears your screen as things move. Your HUD stays sharp.";
          case "Motion blur strength" -> "Sets how strong the blur is. Higher is harder to aim with.";
          case "Motion blur clear middle" -> "Keeps the area around your crosshair sharp.";

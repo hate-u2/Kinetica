@@ -52,6 +52,7 @@ public final class KineticaFx implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         loadConfig();
+        Hitboxes.init();
         if (!CombatState.setupComplete) showEverything();
         ClientTickEvents.END_CLIENT_TICK.register(KineticaFx::tick);
         WorldRenderEvents.BEFORE_DEBUG_RENDER.register(KineticaFx::renderWorld);
@@ -82,6 +83,7 @@ public final class KineticaFx implements ClientModInitializer {
             novaSize = num(p, "novaSize"); windFov = num(p, "windFov"); windLines = num(p, "windLines");
             MusicFx.load(p);
             MotionBlur.load(p);
+            Hitboxes.load(p);
         } catch (Exception ignored) { }
     }
     static void saveConfig() {
@@ -92,6 +94,7 @@ public final class KineticaFx implements ClientModInitializer {
         p.setProperty("swordFx", "" + swordFx); p.setProperty("swordFxSize", "" + swordFxSize);
         MusicFx.save(p);
         MotionBlur.save(p);
+        Hitboxes.save(p);
         try (Writer w = Files.newBufferedWriter(configFile())) { p.store(w, "Kinetica totem and wind effects"); }
         catch (IOException ignored) { }
     }

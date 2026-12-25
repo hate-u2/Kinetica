@@ -1,4 +1,4 @@
-# Push Kinetica to GitHub
+# Push Alchemy-Lab to GitHub
 
 Repo: https://github.com/hate-u2/Kinetica
 
