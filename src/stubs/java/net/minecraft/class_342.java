@@ -1,0 +1,2 @@
+package net.minecraft;
+public class class_342 extends class_339{public class_342(class_327 f,int x,int y,int w,int h,class_2561 t){}public void method_1852(String s){}public void method_1863(java.util.function.Consumer<String> c){}public void method_1880(int m){}public String method_1882(){return null;}public void method_1890(java.util.function.Predicate<String> p){}public void method_47404(class_2561 t){}}

@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "kinetica",
+  "version": "${version}",
+  "name": "Kinetica",
+  "icon": "icon.png",
+  "description": "Kinetica makes crystal PvP feel like a movie, with intense camera movement, audio, and blast effects.",
+  "license": "All-Rights-Reserved",
+  "authors": [
+    "hateu2"
+  ],
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "com.ilyu2.kinetica.KineticaClient",
+      "com.ilyu2.kinetica.KineticaFx"
+    ]
+  },
+  "mixins": [
+    {
+      "config": "kinetica.client.mixins.json",
+      "environment": "client"
+    }
+  ],
+  "depends": {
+    "fabricloader": ">=0.19.5",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
