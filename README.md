@@ -1,12 +1,49 @@
-# Kinetica 4.2.26 (Minecraft 1.21.11, Fabric) by hateu2
+# Kinetica
 
-Build (needs Java 21 or newer): `gradlew.bat build` on Windows, `./gradlew build` elsewhere.
-The finished mod is `dist/kinetica-4.2.26.jar`. The first run downloads Gradle.
+**Crystal PvP, but it feels like a movie :3**
 
-- `src/main/java`  editable source: settings screen, totem pop and wind charge effects
-- `base/compiled-parts.jar`  the rest of the mod, already compiled, merged in at build time (do not put this in your mods folder)
-- `reference/`  decompiled copy of the rest, for reading only (not compiled)
-- `src/stubs/java`  stand-ins for Minecraft methods. To call a new Minecraft method, add it here.
+Kinetica is a client side Fabric mod that aims to make your PvP experience more intresting: the camera kicks, the audio hits harder when enabled in the settings, and every explosion come with weight.
 
-Minecraft names are in Fabric "intermediary" form (class_310 = MinecraftClient).
-This project does not use Fabric Loom.
+> **Beta release.** Bug reports are very welcome in the discord server.
+
+## Features
+
+### Camera
+- Impact kick when explosions happen around you :3
+- Strafe roll and sprint FOV for a sense of speed
+- Panic side tilt when you're close to dying if enabled in your settings
+
+### Blast effects
+- Crystal telegraph and crystal explosion effects
+- Anchor shockwave, impact, and FOV pulses to make it stand out more
+- Ender pearls and totem pop effects is improved
+- Shockwaves glow, exposure flash, and better explosions
+
+### Health feedback
+- Low and critical health visuals which can be tweaked no how sensetive they are in the config
+- Directional damage
+- Configurable panic health threshold along side other settings
+
+### Audio
+- Improved explosion sounds (off by default)
+- Ambient ducking, so the fight cuts through the surrounding noise
+
+### HUD
+- Hit marker and intensity meter can be used during combat
+- Minimal HUD during combat (Optional)
+- Optional hide chat, titles and scoreboards while fighting
+
+### Planed Features
+- More versions
+- Config screen updates
+- Easier configurations without spending hours editing
+- Music integration? (Not Decided)
+- More effects for more gamemodes
+- Custom particle editor
+
+## Configuration
+Everything is adjustable in game from the **Effects Settings** screen, with separate strength sliders for Camera, Audio, Visual, and HUD. There's also a **Toggle Panic Effects** keybind. Find both under the *Kinetica* category in Controls.
+
+  <img src="https://i.postimg.cc/439G0scg/anchor.gif" alt="Crystal Preview" width="400" />
+
+*Made by hateu2.*
