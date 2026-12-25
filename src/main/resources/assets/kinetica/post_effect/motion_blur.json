@@ -1,0 +1,129 @@
+{
+  "targets": {
+    "screen": {},
+    "history": {},
+    "previous": {
+      "persistent": true
+    }
+  },
+  "passes": [
+    {
+      "vertex_shader": "minecraft:core/screenquad",
+      "fragment_shader": "kinetica:post/motion_blur",
+      "inputs": [
+        {
+          "sampler_name": "In",
+          "target": "minecraft:main",
+          "bilinear": true
+        },
+        {
+          "sampler_name": "Prev",
+          "target": "previous",
+          "bilinear": true
+        },
+        {
+          "sampler_name": "Params",
+          "location": "kinetica:motion_blur_settings",
+          "width": 3,
+          "height": 1,
+          "bilinear": false
+        }
+      ],
+      "output": "screen",
+      "uniforms": {
+        "MotionBlurConfig": [
+          {
+            "name": "History",
+            "type": "float",
+            "value": 0.0
+          }
+        ]
+      }
+    },
+    {
+      "vertex_shader": "minecraft:core/screenquad",
+      "fragment_shader": "kinetica:post/motion_blur",
+      "inputs": [
+        {
+          "sampler_name": "In",
+          "target": "minecraft:main",
+          "bilinear": true
+        },
+        {
+          "sampler_name": "Prev",
+          "target": "previous",
+          "bilinear": true
+        },
+        {
+          "sampler_name": "Params",
+          "location": "kinetica:motion_blur_settings",
+          "width": 3,
+          "height": 1,
+          "bilinear": false
+        }
+      ],
+      "output": "history",
+      "uniforms": {
+        "MotionBlurConfig": [
+          {
+            "name": "History",
+            "type": "float",
+            "value": 1.0
+          }
+        ]
+      }
+    },
+    {
+      "vertex_shader": "minecraft:core/screenquad",
+      "fragment_shader": "minecraft:post/blit",
+      "inputs": [
+        {
+          "sampler_name": "In",
+          "target": "history",
+          "bilinear": true
+        }
+      ],
+      "output": "previous",
+      "uniforms": {
+        "BlitConfig": [
+          {
+            "name": "ColorModulate",
+            "type": "vec4",
+            "value": [
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "vertex_shader": "minecraft:core/screenquad",
+      "fragment_shader": "minecraft:post/blit",
+      "inputs": [
+        {
+          "sampler_name": "In",
+          "target": "screen",
+          "bilinear": true
+        }
+      ],
+      "output": "minecraft:main",
+      "uniforms": {
+        "BlitConfig": [
+          {
+            "name": "ColorModulate",
+            "type": "vec4",
+            "value": [
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

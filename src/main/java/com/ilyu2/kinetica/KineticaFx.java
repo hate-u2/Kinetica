@@ -81,6 +81,7 @@ public final class KineticaFx implements ClientModInitializer {
             swordFx = bool(p, "swordFx"); swordFxSize = num(p, "swordFxSize");
             novaSize = num(p, "novaSize"); windFov = num(p, "windFov"); windLines = num(p, "windLines");
             MusicFx.load(p);
+            MotionBlur.load(p);
         } catch (Exception ignored) { }
     }
     static void saveConfig() {
@@ -90,6 +91,7 @@ public final class KineticaFx implements ClientModInitializer {
         p.setProperty("windFov", "" + windFov); p.setProperty("windLines", "" + windLines); p.setProperty("advancedMenu", "" + advancedMenu);
         p.setProperty("swordFx", "" + swordFx); p.setProperty("swordFxSize", "" + swordFxSize);
         MusicFx.save(p);
+        MotionBlur.save(p);
         try (Writer w = Files.newBufferedWriter(configFile())) { p.store(w, "Kinetica totem and wind effects"); }
         catch (IOException ignored) { }
     }

@@ -22,7 +22,7 @@ import net.minecraft.class_4185.class_7840;
 
 @Environment(EnvType.CLIENT)
 public final class EffectsScreen extends class_437 {
-   private static final List<String> CATEGORIES = List.of("Camera", "Mace", "Sword PvP", "Particles", "Visuals", "Events", "Audio", "HUD", "Cosmetics", "Totem & Wind", "Music");
+   private static final List<String> CATEGORIES = List.of("Camera", "Mace", "Sword PvP", "Particles", "Visuals", "Motion Blur", "Events", "Audio", "HUD", "Cosmetics", "Totem & Wind", "Music");
    private final class_437 parent;
    private String selectedCategory = "Camera";
    private String selectedMacePage = "Main";
@@ -34,13 +34,14 @@ public final class EffectsScreen extends class_437 {
    private final Map<class_339, Integer> scrollBaseY = new IdentityHashMap<>();
    private final List<Heading> headings = new ArrayList<>();
    private final List<Mark> marks = new ArrayList<>();
+   private final List<Swatch> swatches = new ArrayList<>();
    private final List<Maker> pending = new ArrayList<>();
    private class_339 musicStatus;
    private int contentLeft, contentWidth, columns, cursor;
    private int scrollTop, scrollBottom, maxScroll, scrollOffset;
 
    public EffectsScreen(class_437 parent) {
-      super(class_2561.method_43470("Kinetica 4.2.26"));
+      super(class_2561.method_43470("Kinetica 4.2.30"));
       this.parent = parent;
    }
 
@@ -48,6 +49,7 @@ public final class EffectsScreen extends class_437 {
    private interface Maker { class_339 make(int x, int y, int width); }
    private record Heading(String text, int x, int y) { }
    private record Mark(class_339 widget, boolean side) { }
+   private record Swatch(class_339 widget, java.util.function.Supplier<String> color) { }
 
    // Menu frame
    // the mode switch, sidebar and bottom buttons
@@ -56,6 +58,7 @@ public final class EffectsScreen extends class_437 {
       this.scrollBaseY.clear();
       this.headings.clear();
       this.marks.clear();
+      this.swatches.clear();
       this.pending.clear();
       this.musicStatus = null;
       this.particleButtons = null;
@@ -281,6 +284,20 @@ public final class EffectsScreen extends class_437 {
             this.head("Anchor shockwaves");
             this.sliders("Anchor shockwave", "Anchor shockwave spread");
          }
+         case "Motion Blur" -> {
+            this.head("Motion blur");
+            this.flag("Motion blur", MotionBlur.enabled, v -> { MotionBlur.enabled = v; KineticaFx.saveConfig(); });
+            this.sliders("Motion blur strength", "Motion blur clear middle");
+            this.head("Style");
+            this.chips(MotionBlur.STYLES, class_2561::method_43470, MotionBlur.style, v -> { MotionBlur.style = v; KineticaFx.saveConfig(); });
+            this.head("Trail colour");
+            this.buildTrailColor();
+            this.head("When to blur");
+            this.chips(MotionBlur.WHEN, class_2561::method_43470, MotionBlur.when, v -> { MotionBlur.when = v; KineticaFx.saveConfig(); });
+            this.head("With your music (turn Music on first)");
+            this.musicOnly("Trails on the beat", MotionBlur.beatTrail, v -> { MotionBlur.beatTrail = v; KineticaFx.saveConfig(); });
+            this.musicOnly("Zoom on the beat", MotionBlur.beatZoom, v -> { MotionBlur.beatZoom = v; KineticaFx.saveConfig(); });
+         }
          case "Events" -> {
             this.head("Blasts");
             this.sliders("Crystal blast", "Anchor blast", "Crystal telegraph");
@@ -309,6 +326,56 @@ public final class EffectsScreen extends class_437 {
             this.head("Seen this session: " + KineticaFx.seenPops + " pops, " + KineticaFx.seenBursts + " wind bursts");
             this.previews();
          }
+      }
+   }
+
+   // you can't click these until Music is on
+   private void musicOnly(String label, boolean value, Consumer<Boolean> setter) {
+      this.add((x, y, w) -> {
+         class_4185 button = this.toggle(label, value, setter).method_46434(x, y, w, 20).method_46431();
+         button.field_22763 = MusicFx.enabled;
+         return button;
+      });
+   }
+
+   // type a hex colour, then save the ones you like
+   private void buildTrailColor() {
+      class_339 field = this.full((x, y, w) -> {
+         class_342 box = new class_342(this.field_22793, x, y, w, 20, class_2561.method_43470("Trail colour"));
+         box.method_1880(7);
+         box.method_47404(class_2561.method_43470("#FFFFFF"));
+         box.method_1890(v -> v.matches("#?[0-9a-fA-F]{0,6}"));
+         box.method_1852(MotionBlur.trail);
+         box.method_47400(class_7919.method_47407(class_2561.method_43470("Type a hex colour. Leave it empty for normal colours.")));
+         box.method_1863(v -> {
+            String hex = MotionBlur.hex(v);
+            if (hex.isEmpty() && !v.isEmpty()) return;   // still typing
+            MotionBlur.trail = hex;
+            KineticaFx.saveConfig();
+         });
+         return box;
+      });
+      this.swatches.add(new Swatch(field, () -> MotionBlur.trail));
+      for (int i = 0; i < MotionBlur.PRESETS.length; i++) {
+         int slot = i;
+         String saved = MotionBlur.PRESETS[slot];
+         this.add((x, y, w) -> {
+            class_4185 use = class_4185.method_46430(class_2561.method_43470("Preset " + (slot + 1) + ": " + (saved.isEmpty() ? "empty" : saved)), button -> {
+               MotionBlur.trail = MotionBlur.PRESETS[slot];
+               KineticaFx.saveConfig();
+               this.method_41843();
+            }).method_46434(x, y, w, 20).method_46431();
+            use.field_22763 = !saved.isEmpty();
+            this.swatches.add(new Swatch(use, () -> saved));
+            return use;
+         });
+         this.add((x, y, w) -> class_4185.method_46430(class_2561.method_43470("Save to preset " + (slot + 1)), button -> {
+            if (MotionBlur.trail.isEmpty()) return;
+            MotionBlur.PRESETS[slot] = MotionBlur.trail;
+            KineticaFx.saveConfig();
+            this.method_41843();
+         }).method_46434(x, y, w, 20).method_46431());
+         this.flush();
       }
    }
 
@@ -658,6 +725,8 @@ public final class EffectsScreen extends class_437 {
 
    private List<com.ilyu2.kinetica.EffectsScreen.Setting> settings() {
       return List.of(
+         new EffectsScreen.Setting("Motion Blur", "Motion blur strength", MotionBlur.strength, value -> MotionBlur.strength = value, 1.0F),
+         new EffectsScreen.Setting("Motion Blur", "Motion blur clear middle", MotionBlur.clear, value -> MotionBlur.clear = value, 1.0F),
          new EffectsScreen.Setting("Music", "Music intensity", MusicFx.intensity, value -> MusicFx.intensity = value, 2.0F),
          new EffectsScreen.Setting("Music", "Beat sensitivity", MusicFx.sensitivity, value -> MusicFx.sensitivity = value, 2.0F),
          new EffectsScreen.Setting("Totem & Wind", "Totem wing size", KineticaFx.novaSize, value -> KineticaFx.novaSize = value, 2.0F),
@@ -883,6 +952,15 @@ public final class EffectsScreen extends class_437 {
       }
       if (this.musicStatus != null) this.musicStatus.method_25355(class_2561.method_43470(MusicFx.statusText()));
       super.method_25394(graphics, mouseX, mouseY, partialTick);
+      // little squares that show each colour
+      for (Swatch swatch : this.swatches) {
+         class_339 on = swatch.widget();
+         String hex = swatch.color().get();
+         if (!on.field_22764 || hex.isEmpty()) continue;
+         int x = on.method_46426() + on.method_25368() - 15, y = on.method_46427() + 5;
+         graphics.method_25294(x - 1, y - 1, x + 11, y + 11, 0xFFFFFFFF);
+         graphics.method_25294(x, y, x + 10, y + 10, 0xFF000000 | Integer.parseInt(hex.substring(1), 16));
+      }
       for (Mark mark : this.marks) {
          class_339 on = mark.widget();
          if (!on.field_22764) continue;
@@ -1142,6 +1220,11 @@ public final class EffectsScreen extends class_437 {
       }
       String exactDescription = switch (label) {
          case "Sword PvP" -> "Configure separate cosmetic feedback for swords, axes, shields, bows, and crossbows.";
+         case "Motion blur" -> "Smears your screen as things move. Your HUD stays sharp.";
+         case "Motion blur strength" -> "Sets how strong the blur is. Higher is harder to aim with.";
+         case "Motion blur clear middle" -> "Keeps the area around your crosshair sharp.";
+         case "Trails on the beat" -> "Trails get longer on each beat. Does nothing with the Zoom style.";
+         case "Zoom on the beat" -> "A quick zoom blur on each beat.";
          case "Master toggle" -> "Turns all Mace and Lunge feedback on or off.";
          case "Particle count" -> "Sets how many particles appear in each crystal or anchor wave. You can choose from 8 to 300.";
          case "Glow particles" -> "Adds a small glow particle to each point in a wave.";
