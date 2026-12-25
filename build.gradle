@@ -1,0 +1,35 @@
+plugins { id 'java' }
+
+version = '4.2.27'
+def base = 'base/compiled-parts.jar'   // the part of the mod that's already built, this is NOT your finished jar
+
+// stubs are fake Minecraft and Fabric methods so it compiles, they don't ship
+sourceSets { stubs }
+
+dependencies {
+    compileOnly sourceSets.stubs.output
+    compileOnly files(base)
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 21
+    options.encoding = 'UTF-8'
+}
+
+processResources {
+    inputs.property 'version', project.version
+    filesMatching('fabric.mod.json') { expand 'version': project.version }
+}
+
+jar {
+    from(zipTree(base))
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}
+
+// puts your finished mod in dist/
+tasks.register('dist', Copy) {
+    from jar
+    into 'dist'
+    doLast { println "\nYour mod: ${file("dist/kinetica-${version}.jar")}\n" }
+}
+build.finalizedBy 'dist'

@@ -1,0 +1,24 @@
+{
+  "required": true,
+  "package": "com.ilyu2.kinetica.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "CameraMixin",
+    "GameRendererMixin",
+    "ClientPacketListenerMixin",
+    "GameRendererAccess",
+    "ParticleAccess",
+    "SoundEngineMixin",
+    "GuiMixin",
+    "DeathScreenMixin",
+    "LoadingScreenMixin",
+    "FxNetMixin",
+    "FxFovMixin",
+    "SwordFxMixin",
+    "SwordStateMixin",
+    "CrystalMusicMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
