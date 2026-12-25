@@ -44,6 +44,4 @@ Kinetica is a client side Fabric mod that aims to make your PvP experience more 
 ## Configuration
 Everything is adjustable in game from the **Effects Settings** screen, with separate strength sliders for Camera, Audio, Visual, and HUD. There's also a **Toggle Panic Effects** keybind. Find both under the *Kinetica* category in Controls.
 
-  <img src="https://i.postimg.cc/439G0scg/anchor.gif" alt="Crystal Preview" width="400" />
-
 *Made by hateu2.*
