@@ -11,7 +11,7 @@ Change the message in quotes first.
 ```bash
 git pull
 git add .
-git commit -m "Updates to Cherry Server Panel vx.x.x"
+git commit -m "Updates to Kinetica vx.x.x"
 git push
 ```
 
