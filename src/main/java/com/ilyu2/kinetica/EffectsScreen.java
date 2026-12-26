@@ -424,7 +424,7 @@ public final class EffectsScreen extends class_437 {
 
    private void buildMusic() {
       this.head("Music sync (Windows)");
-      this.named("Music", "React to sound from other apps. Starts a small PowerShell helper.", MusicFx.enabled,
+      this.named("Music", "React to your music player or browser, not voice chat apps. Starts a small PowerShell helper.", MusicFx.enabled,
          v -> { MusicFx.enabled = v; MusicFx.update(); KineticaFx.saveConfig(); });
       this.musicStatus = this.full((x, y, w) -> class_4185.method_46430(class_2561.method_43470(MusicFx.statusText()), b -> { })
          .method_46434(x, y, w, 20).method_46431());
@@ -1265,11 +1265,11 @@ public final class EffectsScreen extends class_437 {
       String exactDescription = switch (label) {
          case "Sword PvP" -> "Configure separate cosmetic feedback for swords, axes, shields, bows, and crossbows.";
          case "Permanent night" -> "Your sky stays at midnight. Only you see it. Takes a second to change.";
-         case "Big explosion" -> "A flash, shockwaves, a rising blast cloud and sparks when a TNT cart blows.";
+         case "Cart blast" -> "A flash, shockwave and sparks when a TNT cart blows.";
          case "Rail shards" -> "A few bits of rail spin away.";
-         case "Glowing cracks" -> "The floor splits open and glows for a moment.";
-         case "Blast sounds" -> "A deep boom with cracking rock and metal.";
-         case "Ground shake" -> "Shakes your view. Uses your camera strength.";
+         case "Ground ring" -> "A glowing ring spreads across the ground.";
+         case "Blast sounds" -> "Adds a crunch of breaking rock and chain to the boom.";
+         case "Camera kick" -> "Kicks your view. Uses your camera strength.";
          case "Cart effect size" -> "How big the explosion is.";
          case "Fire arrow trail" -> "A blazing streak with arrowheads and embers behind burning arrows.";
          case "TNT cart marker" -> "A pulsing red diamond under TNT carts.";
@@ -1280,6 +1280,19 @@ public final class EffectsScreen extends class_437 {
          case "Motion blur clear middle" -> "Keeps the area around your crosshair sharp.";
          case "Trails on the beat" -> "Trails get longer on each beat. Does nothing with the Zoom style.";
          case "Zoom on the beat" -> "A quick zoom blur on each beat.";
+         case "Show badges" -> "Shows Kinetica badges on your screen. Others still see yours when off.";
+         case "Totem pop wings" -> "Wings and shards when a totem pops.";
+         case "Pop screen corners" -> "Gold corners around your crosshair when a nearby enemy pops.";
+         case "Wind charge effects" -> "Gusts and arrows when a wind charge bursts.";
+         case "Boost effects" -> "Thicker effect lines on the beat.";
+         case "Rainbow effects" -> "Effect colours change with the beat.";
+         case "Effects around you" -> "Shows a shape around you on each beat.";
+         case "Beat camera pulse" -> "A small view pulse on each beat.";
+         case "Edge glow" -> "Glows at the sides of your screen on the beat.";
+         case "Loudness bars" -> "Small bars at the top that follow the sound.";
+         case "Song title" -> "Shows the current song at the top of your screen.";
+         case "Music intensity" -> "Sets how strong the music effects are.";
+         case "Beat sensitivity" -> "Higher picks up softer beats.";
          case "Master toggle" -> "Turns all Mace and Lunge feedback on or off.";
          case "Particle count" -> "Sets how many particles appear in each crystal or anchor wave. You can choose from 8 to 300.";
          case "Glow particles" -> "Adds a small glow particle to each point in a wave.";

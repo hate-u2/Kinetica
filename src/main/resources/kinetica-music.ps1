@@ -1,5 +1,6 @@
 # Music helper: tells the game how loud your sound is and what song is playing
-# it listens to your other apps live, nothing gets saved or sent anywhere
+# it only listens to music players and browsers, never Discord or other voice apps
+# nothing gets saved or sent anywhere
 # old Windows only gets the overall loudness
 param([int]$GamePid)
 $ErrorActionPreference = 'Stop'
@@ -51,8 +52,22 @@ interface IAudioMeterInformation { [PreserveSig] int GetPeakValue(out float peak
 
 public static class KineticaMeter {
     static List<IAudioMeterInformation> meters = new List<IAudioMeterInformation>();
+    // only these are ever listened to, add your player here (process name, lowercase, no .exe)
+    static string[] players = { "spotify", "applemusic", "itunes", "tidal", "deezer", "amazon music", "youtube music",
+        "vlc", "foobar2000", "aimp", "musicbee", "winamp", "wmplayer", "microsoft.media.player" };
+    static string[] browsers = { "chrome", "msedge", "firefox", "opera", "brave", "vivaldi", "zen" };
+    public static int Target;          // the app being listened to, 0 means none yet
+    static int Rank(int pid) {
+        try {
+            string name = Process.GetProcessById(pid).ProcessName.ToLower();
+            if (Array.IndexOf(players, name) >= 0) return 2;
+            if (Array.IndexOf(browsers, name) >= 0) return 1;
+        } catch { }
+        return 0;
+    }
     public static void Refresh(int gamePid) {
         var found = new List<IAudioMeterInformation>();
+        int best = 0, bestScore = 0; bool stillThere = false;
         var all = (IMMDeviceEnumerator)(new DeviceEnumeratorClass());
         IMMDevice device;
         if (all.GetDefaultAudioEndpoint(0, 1, out device) != 0) { meters = found; return; }
@@ -65,10 +80,20 @@ public static class KineticaMeter {
             object s; if (sessions.GetSession(i, out s) != 0) continue;
             uint pid; ((IAudioSessionControl2)s).GetProcessId(out pid);
             if (pid == 0 || pid == gamePid) continue;          // skip system sounds and Minecraft
-            try { if (Process.GetProcessById((int)pid).ProcessName.ToLower().StartsWith("discord")) continue; } catch { }
-            found.Add((IAudioMeterInformation)s);
+            int rank = Rank((int)pid);
+            if (rank == 0) continue;                           // Discord, calls and games end up here
+            var meter = (IAudioMeterInformation)s;
+            found.Add(meter);
+            if ((int)pid == Target) stillThere = true;
+            float level;
+            if (meter.GetPeakValue(out level) != 0 || level < 0.001f) continue;
+            // music players beat browsers, and a tie stays on the current app
+            int score = rank * 2 + ((int)pid == Target ? 1 : 0);
+            if (score > bestScore) { bestScore = score; best = (int)pid; }
         }
         meters = found;
+        if (best != 0) Target = best;
+        else if (!stillThere) Target = 0;
     }
     public static float Peak() {
         float max = 0, p;
@@ -151,7 +176,7 @@ interface IAudioCaptureClient {
     [PreserveSig] int GetNextPacketSize(out uint frames);
 }
 
-// hears everything except Minecraft, needs Windows 10 2004 or newer
+// hears one app only, needs Windows 10 2004 or newer
 public static class KineticaCapture {
     [DllImport("Mmdevapi.dll")] static extern int ActivateAudioInterfaceAsync([MarshalAs(UnmanagedType.LPWStr)] string path,
         ref Guid iid, ref BlobVariant args, IActivateHandler handler, out IntPtr operation);
@@ -159,8 +184,14 @@ public static class KineticaCapture {
     static AutoResetEvent ready = new AutoResetEvent(false);
     static KineticaBands bands = new KineticaBands();
 
-    public static void Start(int gamePid) {
-        var p = new ActivationParams { Type = 1, Pid = gamePid, Mode = 1 };     // 1 means leave out Minecraft
+    public static void Stop() {
+        if (client != null) { client.Stop(); Marshal.ReleaseComObject(client); }
+        client = null; capture = null;
+    }
+
+    public static void Start(int appPid) {
+        Stop();
+        var p = new ActivationParams { Type = 1, Pid = appPid, Mode = 0 };     // 0 means only this app
         IntPtr memory = Marshal.AllocHGlobal(Marshal.SizeOf(typeof(ActivationParams)));
         Marshal.StructureToPtr(p, memory, false);
         var args = new BlobVariant { vt = 65, size = 12, data = memory };
@@ -215,9 +246,9 @@ try {
     $manager = Await ($managerType::RequestAsync()) $managerType
 } catch { }
 
-$capture = $false
-try { [KineticaCapture]::Start($GamePid); $capture = $true } catch { }
-
+# listening to one app needs Windows 10 2004 or newer, older ones only get loudness
+$supported = [Environment]::OSVersion.Version.Build -ge 19041
+$listening = 0          # process id being recorded
 $clock = [Diagnostics.Stopwatch]::StartNew()
 $next = 0
 while ($true) {
@@ -225,6 +256,14 @@ while ($true) {
         $next = $clock.ElapsedMilliseconds + 2000
         if (-not (Get-Process -Id $GamePid -ErrorAction SilentlyContinue)) { break }
         try { [KineticaMeter]::Refresh($GamePid) } catch { [Console]::Out.WriteLine('E audio meter failed') }
+        $target = [KineticaMeter]::Target
+        if ($supported -and $target -ne $listening) {
+            $listening = 0
+            try {
+                if ($target) { [KineticaCapture]::Start($target); $listening = $target }
+                else { [KineticaCapture]::Stop() }
+            } catch { }      # tries again in 2 seconds
+        }
         $title = ''
         try {
             $session = $manager.GetCurrentSession()
@@ -235,8 +274,11 @@ while ($true) {
         } catch { }
         [Console]::Out.WriteLine('T ' + [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($title)))
     }
-    if ($capture) {
-        try { [Console]::Out.Write([KineticaCapture]::Read()) } catch { break }
+    if ($listening) {
+        try { [Console]::Out.Write([KineticaCapture]::Read()) } catch { $listening = 0 }   # try again next round
+    } elseif ($supported) {
+        [Console]::Out.WriteLine('B 0 0 0 0')
+        Start-Sleep -Milliseconds 30
     } else {
         $level = 0
         try { $level = [KineticaMeter]::Peak() } catch { }

@@ -24,6 +24,8 @@ public final class Badge {
     private static Object connection;
     private static volatile long nextPing;
     private static long nextAsk, recheck;
+    private static volatile int pingFails;
+    private static volatile String lastLookup = "";      // so the log only says something when it changes
 
     static void init() {
         server = readServer();
@@ -67,7 +69,8 @@ public final class Badge {
         if (now >= nextAsk || (recheck != 0 && now >= recheck)) {
             if (now >= recheck) recheck = 0;
             nextAsk = now + ASK_EVERY;
-            ask(online);
+            for (int from = 0; from < Math.min(1000, online.size()); from += 200)     // 200 at a time on big servers
+                ask(List.copyOf(online.subList(from, Math.min(from + 200, online.size()))));
         }
     }
 
@@ -83,7 +86,10 @@ public final class Badge {
                         data.comp_771(), System.currentTimeMillis())).whenComplete((response, error) -> {
                     if (error != null) retryPing("could not reach server: " + error);
                     else if (response.statusCode() / 100 != 2) retryPing("HTTP " + response.statusCode() + " " + response.body());
-                    else log("ping ok as " + plain(id) + ": " + response.body());
+                    else {
+                        if (pingFails != 0) log("ping works again");
+                        pingFails = 0;
+                    }
                 });
             } catch (GeneralSecurityException e) {
                 retryPing("sign-in failed: " + e);
@@ -107,8 +113,10 @@ public final class Badge {
     }
 
     private static void retryPing(String why) {
-        nextPing = System.currentTimeMillis() + 30_000;
-        log("ping failed, retrying in 30s: " + why);
+        // 30s, 1m, 2m, then every 4m, so a broken setup doesn't fill your log
+        long wait = Math.min(PING_EVERY, 30_000L << Math.min(3, pingFails++));
+        nextPing = System.currentTimeMillis() + wait;
+        if (pingFails <= 4) log("ping failed, retrying in " + wait / 1000 + "s: " + why);
     }
 
     private static void log(String text) { System.out.println("[Kinetica] badge " + text); }
@@ -130,18 +138,23 @@ public final class Badge {
     private static void ask(List<UUID> online) {
         if (online.isEmpty()) return;
         StringJoiner ids = new StringJoiner("\",\"", "{\"uuids\":[\"", "\"]}");
-        for (UUID id : online.subList(0, Math.min(200, online.size()))) ids.add(plain(id));
+        for (UUID id : online) ids.add(plain(id));
         Object asked = connection;
         post("/lookup", ids.toString()).whenComplete((response, error) -> {
-            if (error != null) { log("lookup could not reach server: " + error); return; }
-            if (response.statusCode() != 200) { log("lookup failed: HTTP " + response.statusCode() + " " + response.body()); return; }
+            if (error != null) { lookupProblem("could not reach server: " + error); return; }
+            if (response.statusCode() != 200) { lookupProblem("HTTP " + response.statusCode() + " " + response.body()); return; }
             if (asked != connection) return;
-            log("lookup asked " + ids + " got " + response.body());
+            lastLookup = "";
             Set<UUID> found = new HashSet<>();
             for (Matcher m = ID.matcher(response.body()); m.find(); ) found.add(dashed(m.group(1)));
-            USERS.retainAll(found);
+            for (UUID id : online) if (!found.contains(id)) USERS.remove(id);   // only forget the ones we asked about
             USERS.addAll(found);
         });
+    }
+
+    private static void lookupProblem(String why) {
+        if (!why.equals(lastLookup)) log("lookup failed: " + why);
+        lastLookup = why;
     }
 
     private static java.util.concurrent.CompletableFuture<HttpResponse<String>> post(String path, String body) {

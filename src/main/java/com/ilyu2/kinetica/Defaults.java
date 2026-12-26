@@ -109,6 +109,7 @@ public final class Defaults {
         Hitboxes.load(new java.util.Properties());
         CartFx.load(new java.util.Properties());
         NightMode.load(new java.util.Properties());
+        Badge.load(new java.util.Properties());
         KineticaFx.showEverything();
         CombatState.panic = false;
         CombatState.save();

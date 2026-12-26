@@ -2,7 +2,7 @@
 
 **Crystal PvP, but it feels like a movie :3**
 
-Kinetica is a client side Fabric mod that aims to make your PvP experience more intresting: the camera kicks, the audio hits harder when enabled in the settings, and every explosion come with weight.
+Kinetica is a client side Fabric mod that aims to make your PvP experience more interesting: the camera kicks, the audio hits harder when enabled in the settings, and every explosion comes with weight.
 
 > **Beta release.** Bug reports are very welcome in the discord server.
 
@@ -16,11 +16,11 @@ Kinetica is a client side Fabric mod that aims to make your PvP experience more 
 ### Blast effects
 - Crystal telegraph and crystal explosion effects
 - Anchor shockwave, impact, and FOV pulses to make it stand out more
-- Ender pearls and totem pop effects is improved
+- Improved ender pearl and totem pop effects
 - Shockwaves glow, exposure flash, and better explosions
 
 ### Health feedback
-- Low and critical health visuals which can be tweaked no how sensetive they are in the config
+- Low and critical health visuals which can be tweaked for how sensitive they are in the config
 - Directional damage
 - Configurable panic health threshold along side other settings
 
@@ -35,6 +35,10 @@ Kinetica is a client side Fabric mod that aims to make your PvP experience more 
 
 ### Kinetica badge
 - Players using Kinetica get a small icon on their nametag and in the tab list. Turning off "Show badges" only hides them on your screen, others still see yours. Needs a free badge server, see `cloudflare/SETUP.md` (that file also lists what gets sent)
+
+### Music sync (Windows)
+- Effects follow the beat of your music player or browser
+- Voice chat apps like Discord aren't listened to. Discord opened in a browser still is
 
 ### Night toggle
 - Keeps your sky at midnight (Visuals tab)
@@ -52,11 +56,10 @@ Kinetica is a client side Fabric mod that aims to make your PvP experience more 
 - Minimal HUD during combat (Optional)
 - Optional hide chat, titles and scoreboards while fighting
 
-### Planed Features
+### Planned Features
 - More versions
 - Config screen updates
 - Easier configurations without spending hours editing
-- Music integration? (Not Decided)
 - More effects for more gamemodes
 - Custom particle editor
 

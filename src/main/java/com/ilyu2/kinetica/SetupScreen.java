@@ -45,7 +45,7 @@ public final class SetupScreen extends class_437 {
             this.flag("Totem pop wings", this.totem, v -> this.totem = v);
             this.flag("Wind charge effects", this.wind, v -> this.wind = v);
             this.flag("Weapon flourishes", this.flourish, v -> this.flourish = v);
-            this.flag("Music sync (listens to PC audio)", this.music, v -> this.music = v);
+            this.flag("Music sync (players and browsers)", this.music, v -> this.music = v);
         }
         int width = Math.min(105, (this.field_22789 - 24) / 2), y = this.field_22790 - 50, middle = this.field_22789 / 2;
         if (this.step > 0) this.button("Back", middle - width - 3, y, width, () -> this.step--);
