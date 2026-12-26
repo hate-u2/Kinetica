@@ -3,6 +3,7 @@ package com.ilyu2.kinetica;
 import java.util.*;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.*;
+import org.joml.Vector3fc;
 
 // Cart PvP: effects for TNT minecarts and flaming arrows
 public final class CartFx {
@@ -11,15 +12,24 @@ public final class CartFx {
     static boolean arrowTrail = true, marker = true;
     static float size = 1;
 
-    private static final float LIFE = 1.4f;
+    // same short life as the totem pop, so it punches and gets out of the way
+    private static final float LIFE = 0.6f, ECHO_LIFE = 0.35f;
     private static final Map<Integer, Cart> CARTS = new HashMap<>();
     private static final Map<Integer, ArrayDeque<class_243>> TRAILS = new HashMap<>();
     private static final List<Blast> BLASTS = new ArrayList<>();
     private static class_638 world;
+    private static int lastBeat;
+    private static long pulseAt;          // when the last beat started running down the arrows
 
     private record Cart(class_243 pos, long seen) { }
-    private record Blast(class_243 pos, long born) {
+    private static final class Blast {
+        final class_243 pos; final boolean crystal; final long born = System.nanoTime();
+        long echoAt;                      // set by the next beat after the blast
+        Blast(class_243 pos, boolean crystal) { this.pos = pos; this.crystal = crystal; }
         float age() { return (System.nanoTime() - born) / 1.0e9f; }
+        boolean done() {
+            return age() > LIFE && (echoAt == 0 || (System.nanoTime() - echoAt) / 1.0e9f > ECHO_LIFE);
+        }
     }
 
     static void init() { ClientTickEvents.END_CLIENT_TICK.register(CartFx::tick); }
@@ -29,6 +39,7 @@ public final class CartFx {
         if (mc.field_1687 != world) {          // new world, forget the old one
             world = mc.field_1687;
             CARTS.clear(); TRAILS.clear(); BLASTS.clear();
+            pulseAt = 0;
         }
         if (world == null) return;
         long now = System.currentTimeMillis();
@@ -41,7 +52,7 @@ public final class CartFx {
                 if (trail.isEmpty() || KineticaFx.dist(trail.peekLast(), p) > 0.2) {
                     trail.addLast(p);
                     burning.add(e.method_5628());
-                    if (trail.size() > 8) trail.removeFirst();
+                    if (trail.size() > 7) trail.removeFirst();
                 }
             }
         }
@@ -59,13 +70,26 @@ public final class CartFx {
     public static void explosion(class_243 at) {
         if (CombatState.panic || CombatState.visualStrength() <= 0 || world == null) return;
         if (!CARTS.values().removeIf(c -> KineticaFx.dist(c.pos(), at) < 3)) return;
-        if (BLASTS.size() >= 6) BLASTS.remove(0);
-        BLASTS.add(new Blast(at, System.nanoTime()));
-        if (sounds) {      // deep boom, cracking rock and snapping metal
-            sound(world, at, "entity.generic.explode", 4, 0.55f);
-            sound(world, at, "block.deepslate.break", 3, 0.5f);
-            sound(world, at, "block.chain.break", 2, 0.6f);
+        // if a crystal is there too, Kinetica already kicks the camera, so don't stack it
+        boolean crystal = KineticaClient.matchesCrystalBlast(at);
+        if (BLASTS.size() >= 4) BLASTS.remove(0);
+        BLASTS.add(new Blast(at, crystal));
+        if (!crystal && shake) kick(at);
+        if (sounds) {      // the game already plays the boom, this only adds the crunch of rail
+            sound(world, at, "block.deepslate.break", 1.2f, 0.6f);
+            sound(world, at, "block.chain.break", 0.9f, 0.8f);
         }
+    }
+
+    // the same camera kick and flash a crystal gives, so both feel like one mod
+    private static void kick(class_243 at) {
+        class_310 mc = class_310.method_1551();
+        if (mc.field_1724 == null) return;
+        class_243 me = mc.field_1724.method_73189(), look = mc.field_1724.method_5720();
+        double distance = KineticaFx.dist(me, at);
+        if (distance > 32) return;
+        float side = (float) ((at.field_1352 - me.field_1352) * look.field_1350 - (at.field_1350 - me.field_1350) * look.field_1352);
+        CombatState.blast((float) distance, 6, KineticaFx.clamp(side, -1, 1));
     }
 
     private static void sound(class_638 w, class_243 at, String name, float volume, float pitch) {
@@ -74,252 +98,216 @@ public final class CartFx {
             class_3419.values()[4], volume, pitch, false);      // 4 is the Blocks volume slider
     }
 
-    // the ground shakes, stronger when you're close
-    static float fov() {
-        class_310 mc = class_310.method_1551();
-        if (!shake || mc.field_1724 == null) return 0;
-        float total = 0;
-        for (Blast b : BLASTS) {
-            float t = b.age() / 0.8f;
-            double near = 1 - KineticaFx.dist(mc.field_1724.method_73189(), b.pos) / 20;
-            if (t < 1 && near > 0) total += (float) (Math.sin(b.age() * 55) * 5 * (1 - t) * (1 - t) * near);
-        }
-        return total;
-    }
-
+    // watches for new beats, this runs every frame
     static boolean hasEffects() {
-        BLASTS.removeIf(b -> b.age() > LIFE);
+        int count = MusicFx.beatCount();
+        if (count != lastBeat) {
+            lastBeat = count;
+            if (MusicFx.beat() > 0) {
+                pulseAt = System.nanoTime();
+                for (Blast b : BLASTS)          // the blast answers on the next beat, once
+                    if (b.echoAt == 0 && b.age() > 0.12f && b.age() < LIFE) b.echoAt = pulseAt;
+            }
+        }
+        BLASTS.removeIf(Blast::done);
         return !BLASTS.isEmpty() || (arrowTrail && !TRAILS.isEmpty()) || (marker && !CARTS.isEmpty());
     }
 
     static void render(class_243 cam) {
         float strength = Math.min(1, CombatState.visualStrength());
         float s = KineticaFx.clamp(size, 0.25f, 2);
+        float beat = Math.min(1, MusicFx.beat() * MusicFx.intensity);
+        class_4184 camera = class_310.method_1551().field_1773.method_19418();
+        Vector3fc left = camera.method_35689(), up = camera.method_19336();
         for (Blast b : BLASTS) {
-            float x = (float) (b.pos().field_1352 - cam.field_1352), y = (float) (b.pos().field_1351 - cam.field_1351);
-            float z = (float) (b.pos().field_1350 - cam.field_1350);
-            Random r = new Random(b.born());      // same shapes every frame
-            float t = Math.min(1, b.age() / LIFE), fade = (1 - t * t) * strength;
-            if (boom) {
-                flash(x, y + 0.6f, z, b.age(), s, strength, r);
-                rings(x, y + 0.1f, z, t, s, fade);
-                plume(x, y, z, t, s, fade);
-                burst(x, y + 0.8f, z, t, s, fade);
-                embers(x, y + 0.4f, z, b.age(), s, fade, r);
+            float x = (float) (b.pos.field_1352 - cam.field_1352), y = (float) (b.pos.field_1351 - cam.field_1351);
+            float z = (float) (b.pos.field_1350 - cam.field_1350);
+            float t = b.age() / LIFE;
+            if (t < 1) {
+                float fade = (1 - t * t) * strength;
+                if (boom) {
+                    flash(x, y + 0.6f, z, left, up, b.age(), s, strength);
+                    if (!b.crystal) punch(x, y + 0.6f, z, left, up, t, s, beat, fade);
+                    KineticaFx.shards(x, y + 0.6f, z, t, s, fade);       // the totem pop pieces
+                }
+                if (cracks) groundRing(x, y + 0.08f, z, t, s, beat, fade);
+                if (rails) rails(x, y + 0.3f, z, b.age(), s, strength);
             }
-            if (cracks) cracks(x, y + 0.05f, z, t, s, fade, r);
-            if (rails) shards(x, y + 0.3f, z, b.age(), s, strength, r);
+            if (b.echoAt != 0 && cracks) {
+                float e = (System.nanoTime() - b.echoAt) / 1.0e9f / ECHO_LIFE;
+                if (e < 1) flatRing(x, y + 0.08f, z, (1.6f + 2.4f * ease(e)) * s, 0xFFD452, (1 - e) * 0.8f * strength, 3 - 2 * e);
+            }
         }
-        if (arrowTrail) for (ArrayDeque<class_243> trail : TRAILS.values()) fireTrail(trail, cam, strength);
+        if (arrowTrail) for (ArrayDeque<class_243> trail : TRAILS.values()) fireTrail(trail, cam, left, strength);
         if (marker) {
             long now = System.currentTimeMillis();
-            float beat = (now % 700) / 700f;
             for (Cart c : CARTS.values()) {
                 if (now - c.seen() > 150) continue;     // gone already
-                diamond((float) (c.pos().field_1352 - cam.field_1352), (float) (c.pos().field_1351 - cam.field_1351) + 0.05f,
-                    (float) (c.pos().field_1350 - cam.field_1350), 0.7f + 0.35f * beat, (1 - beat) * strength);
+                telegraph((float) (c.pos().field_1352 - cam.field_1352), (float) (c.pos().field_1351 - cam.field_1351) + 0.08f,
+                    (float) (c.pos().field_1350 - cam.field_1350), now, beat, burningNear(c.pos()), strength);
             }
         }
     }
 
-    // white hot star that punches out first
-    private static void flash(float x, float y, float z, float age, float s, float strength, Random r) {
-        float t = age / 0.3f;
+    // fast at the start, soft at the end
+    private static float ease(float t) { float u = 1 - KineticaFx.clamp(t, 0, 1); return 1 - u * u * u; }
+
+    // a tiny white star for the first moment of the hit
+    private static void flash(float x, float y, float z, Vector3fc left, Vector3fc up, float age, float s, float strength) {
+        float t = age / 0.14f;
         if (t >= 1) return;
-        float reach = 4.5f * s * (1 - (float) Math.pow(1 - t, 3)), fade = (1 - t) * strength;
-        for (int i = 0; i < 40; i++) {
-            float up = r.nextFloat() * 1.6f - 0.5f, flat = (float) Math.sqrt(Math.max(0, 1 - up * up * 0.6f));
-            double a = r.nextDouble() * Math.PI * 2;
-            float dx = (float) Math.cos(a) * flat, dz = (float) Math.sin(a) * flat;
-            float far = reach * (0.55f + r.nextFloat() * 0.45f), near = far * t;
-            KineticaFx.glowLine(x + dx * near, y + up * near, z + dz * near, x + dx * far, y + up * far, z + dz * far,
-                i % 3 == 0 ? 0xFFFFFF : 0xFFD978, fade, 5 - 3 * t);
+        for (int i = 0; i < 8; i++) {
+            double a = i * Math.PI / 4 + 0.39;
+            float c = (float) Math.cos(a), n = (float) Math.sin(a);
+            float far = (i % 2 == 0 ? 1.7f : 1.1f) * s * (0.4f + 0.6f * ease(t)), near = far * (0.25f + 0.6f * t);
+            float dx = left.x() * c + up.x() * n, dy = left.y() * c + up.y() * n, dz = left.z() * c + up.z() * n;
+            KineticaFx.glowLine(x + dx * near, y + dy * near, z + dz * near, x + dx * far, y + dy * far, z + dz * far,
+                0xFFECD2, (1 - t) * strength, 4 - 2 * t);
         }
     }
 
-    // two shockwaves roll along the floor, the second one a bit late
-    private static void rings(float x, float y, float z, float t, float s, float fade) {
-        for (int ring = 0; ring < 2; ring++) {
-            float u = (t - ring * 0.12f) * 1.8f;
-            if (u <= 0 || u >= 1) continue;
-            float radius = (7 - ring * 2) * s * (1 - (float) Math.pow(1 - u, 3));
-            circle(x, y + ring * 0.5f, z, radius, ring == 0 ? 0xFFB347 : 0xFF5A1F, (1 - u) * fade * 1.4f, 6 - 4 * u);
+    // the crystal shockwave, in fire colours
+    private static void punch(float x, float y, float z, Vector3fc left, Vector3fc up, float t, float s, float beat, float fade) {
+        float radius = (0.3f + 2.9f * ease(t * 1.25f)) * s * (1 + 0.1f * beat);
+        facingRing(x, y, z, left, up, radius, 0xFFECD2, fade, 3);
+        facingRing(x, y, z, left, up, radius * 0.72f, 0xFF8A2A, fade * 0.6f, 1.5f);
+        for (int i = 1; i <= 2; i++)         // short trail behind the edge
+            facingRing(x, y, z, left, up, Math.max(0.2f, radius - 0.28f * i * s), 0xFFD452, fade * (0.35f - 0.12f * i), 3);
+    }
+
+    // the anchor shockwave: two flat rings and eight ticks
+    private static void groundRing(float x, float y, float z, float t, float s, float beat, float fade) {
+        float radius = (0.35f + 3 * ease(t)) * s * (1 + 0.12f * beat);
+        flatRing(x, y, z, radius, 0xFF8E36, fade, 3.5f);
+        flatRing(x, y + 0.035f, z, radius * 0.72f, 0xFFDA83, fade * 0.5f, 2);
+        for (int i = 0; i < 8; i++) {
+            double a = i * Math.PI / 4;
+            float c = (float) Math.cos(a), n = (float) Math.sin(a), in = radius * 0.78f, out = radius * (0.96f + 0.12f * beat);
+            KineticaFx.glowLine(x + c * in, y, z + n * in, x + c * out, y, z + n * out, 0xFFC266, fade, 2.5f);
         }
     }
-    private static void circle(float x, float y, float z, float radius, int color, float fade, float width) {
-        float px = x + radius, pz = z;
+
+    private static void flatRing(float x, float y, float z, float radius, int color, float fade, float width) {
+        for (int i = 0; i < 40; i++) {
+            double a = i * Math.PI / 20, b = (i + 1) * Math.PI / 20;
+            KineticaFx.glowLine(x + (float) Math.cos(a) * radius, y, z + (float) Math.sin(a) * radius,
+                x + (float) Math.cos(b) * radius, y, z + (float) Math.sin(b) * radius, color, fade, width);
+        }
+    }
+
+    // a ring that always faces you
+    private static void facingRing(float x, float y, float z, Vector3fc left, Vector3fc up, float radius, int color,
+            float fade, float width) {
+        float px = x + left.x() * radius, py = y + left.y() * radius, pz = z + left.z() * radius;
         for (int i = 1; i <= 40; i++) {
             double a = i * Math.PI / 20;
-            float nx = x + (float) Math.cos(a) * radius, nz = z + (float) Math.sin(a) * radius;
-            KineticaFx.glowLine(px, y, pz, nx, y, nz, color, fade, width);
-            px = nx; pz = nz;
+            float c = (float) Math.cos(a) * radius, n = (float) Math.sin(a) * radius;
+            float nx = x + left.x() * c + up.x() * n, ny = y + left.y() * c + up.y() * n, nz = z + left.z() * c + up.z() * n;
+            KineticaFx.glowLine(px, py, pz, nx, ny, nz, color, fade, width);
+            px = nx; py = ny; pz = nz;
         }
     }
 
-    // streams shoot up the middle, then roll over into a mushroom top
-    private static void plume(float x, float y, float z, float t, float s, float fade) {
-        float head = 1 - (float) Math.pow(1 - Math.min(1, t * 1.7f), 3), tail = t * t;
-        for (int arm = 0; arm < 10; arm++) {
-            float high = (arm % 2 == 0 ? 3.4f : 2.8f) * s, roll = (arm % 2 == 0 ? 1.5f : 1.1f) * s;
-            float px = 0, py = 0, pz = 0;
-            for (int j = 0; j <= 20; j++) {
-                float u = tail + (head - tail) * j / 20f;
-                double a = arm * Math.PI / 5 + u * 0.9;          // a slight twist, like the gusts
-                float out = 0.35f * s, up = high * Math.min(1, u / 0.45f);
-                if (u > 0.45f) {                                  // curl out, over and back under
-                    double curl = (u - 0.45f) / 0.55f * Math.PI * 1.5;
-                    out += roll * (1 - (float) Math.cos(curl));
-                    up += roll * 0.7f * (float) Math.sin(curl);
-                }
-                float nx = x + (float) Math.cos(a) * out, ny = y + up + t * s, nz = z + (float) Math.sin(a) * out;
-                if (j > 0) KineticaFx.glowLine(px, py, pz, nx, ny, nz, cooling(t + (1 - u) * 0.15f),
-                    fade * (0.3f + 0.7f * j / 20f), 1 + 2.5f * j / 20f);
-                px = nx; py = ny; pz = nz;
-            }
-        }
-    }
-
-    // arrowheads blast outward in a ball
-    private static void burst(float x, float y, float z, float t, float s, float fade) {
-        float travel = (1 - (float) Math.pow(1 - t, 3)) * 4.2f * s;
-        for (int i = 0; i < 26; i++) {
-            double a = i * 2.39996, up = 1 - 2 * (i + 0.5) / 26, flat = Math.sqrt(1 - up * up);
-            float dx = (float) (Math.cos(a) * flat), dy = (float) up * 0.75f, dz = (float) (Math.sin(a) * flat);
-            float far = travel * (i % 2 == 0 ? 1 : 0.7f), back = far - 0.5f * s * (1 - t * 0.5f);
-            float wx = (float) -Math.sin(a) * 0.22f * s, wz = (float) Math.cos(a) * 0.22f * s;
-            float tx = x + dx * far, ty = y + dy * far, tz = z + dz * far;
-            for (int side = -1; side <= 1; side += 2)
-                KineticaFx.glowLine(x + dx * back + wx * side, y + dy * back, z + dz * back + wz * side,
-                    tx, ty, tz, cooling(t + 0.1f), fade, 2.5f);
-        }
-    }
-
-    // cream, gold, orange, then deep red
-    private static int cooling(float t) {
-        return t < 0.2f ? 0xFFECD2 : t < 0.45f ? 0xFFD452 : t < 0.7f ? 0xFF8A2A : 0xD0401A;
-    }
-
-    // sparks fly out and drop
-    private static void embers(float x, float y, float z, float age, float s, float fade, Random r) {
-        for (int i = 0; i < 50; i++) {
-            double a = r.nextDouble() * Math.PI * 2, speed = (2 + r.nextDouble() * 6) * s;
-            double up = (2 + r.nextDouble() * 7) * s;
-            float vx = (float) (Math.cos(a) * speed), vz = (float) (Math.sin(a) * speed);
-            float before = Math.max(0, age - 0.06f);
-            KineticaFx.glowLine(x + vx * before, y + (float) (up * before - 7 * before * before), z + vz * before,
-                x + vx * age, y + (float) (up * age - 7 * age * age), z + vz * age,
-                i % 2 == 0 ? 0xFFC23D : 0xFF6A1F, fade, 2);
-        }
-    }
-
-    // the mine floor splits open and glows
-    private static void cracks(float x, float y, float z, float t, float s, float fade, Random r) {
-        float grow = Math.min(1, t * 5);
-        for (int i = 0; i < 8; i++) {
-            double a = i * Math.PI / 4 + r.nextDouble() * 0.5;
-            float px = x, pz = z;
-            for (int j = 1; j <= 5; j++) {
-                double bend = a + (r.nextDouble() - 0.5) * 1.3;
-                float step = (0.4f + r.nextFloat() * 0.4f) * s * grow;
-                float nx = px + (float) Math.cos(bend) * step, nz = pz + (float) Math.sin(bend) * step;
-                KineticaFx.glowLine(px, y, pz, nx, y, nz, t < 0.4f ? 0xFFB02E : 0xB5270C, fade, 4.5f - j * 0.6f);
-                px = nx; pz = nz;
-            }
-        }
-    }
-
-    // a few small bits of rail spin off and fade fast
-    private static void shards(float x, float y, float z, float age, float s, float strength, Random r) {
-        float fade = (1 - age / 0.7f) * strength;
+    // four bits of rail hop out and are gone quickly
+    private static void rails(float x, float y, float z, float age, float s, float strength) {
+        float fade = (1 - age / 0.45f) * strength;
         if (fade <= 0) return;
-        for (int i = 0; i < 5; i++) {
-            double a = r.nextDouble() * Math.PI * 2, spin = a + age * 14;
-            float out = (float) (age * (3 + r.nextDouble() * 3)) * s;
+        for (int i = 0; i < 4; i++) {
+            double a = i * Math.PI / 2 + 0.6, spin = a + age * 12;
+            float out = (0.3f + age * 4) * s;
             float cx = x + (float) Math.cos(a) * out, cz = z + (float) Math.sin(a) * out;
-            float cy = y + (float) ((4 + r.nextDouble() * 3) * age - 7 * age * age) * s;
-            float ax = (float) Math.cos(spin) * 0.25f * s, az = (float) Math.sin(spin) * 0.25f * s;
+            float cy = y + (4.5f * age - 8 * age * age) * s;
+            float ax = (float) Math.cos(spin) * 0.22f * s, az = (float) Math.sin(spin) * 0.22f * s;
             KineticaFx.glowLine(cx - ax, cy - az * 0.5f, cz - az, cx + ax, cy + az * 0.5f, cz + az, 0xD5DAE2, fade, 2.5f);
         }
     }
 
-    // a burning streak with twisting flames, arrowheads and falling embers
-    private static void fireTrail(ArrayDeque<class_243> trail, class_243 cam, float strength) {
-        // the arrow is fast, so fill in the gaps between ticks
+    // a clean comet: gold tail, hot tip, and a chevron that runs down it on every beat
+    private static void fireTrail(ArrayDeque<class_243> trail, class_243 cam, Vector3fc side, float strength) {
         List<float[]> path = new ArrayList<>();
-        class_243 last = null;
-        for (class_243 p : trail) {
-            float x = (float) (p.field_1352 - cam.field_1352), y = (float) (p.field_1351 - cam.field_1351);
-            float z = (float) (p.field_1350 - cam.field_1350);
-            if (last != null) {
-                float[] from = path.get(path.size() - 1);
-                int steps = Math.min(12, (int) Math.ceil(KineticaFx.dist(last, p) / 0.4));
-                for (int i = 1; i < steps; i++) {
-                    float u = (float) i / steps;
-                    path.add(new float[] {from[0] + (x - from[0]) * u, from[1] + (y - from[1]) * u, from[2] + (z - from[2]) * u});
-                }
-            }
-            path.add(new float[] {x, y, z});
-            last = p;
-        }
-        int size = path.size();
-        if (size < 2) return;
-        double time = System.currentTimeMillis() / 90.0;
-        float[] before = null;
-        for (int i = 1; i < size; i++) {
+        for (class_243 p : trail)
+            path.add(new float[] {(float) (p.field_1352 - cam.field_1352), (float) (p.field_1351 - cam.field_1351),
+                (float) (p.field_1350 - cam.field_1350)});
+        comet(path, side, strength, (System.nanoTime() - pulseAt) / 2.2e8f, System.currentTimeMillis() / 1000f);
+    }
+
+    private static void comet(List<float[]> path, Vector3fc side, float strength, float pulse, float time) {
+        int last = path.size() - 1;
+        if (last < 1) return;
+        for (int i = 1; i <= last; i++) {
             float[] a = path.get(i - 1), b = path.get(i);
-            float u = (float) i / (size - 1), fade = strength * (0.15f + 0.85f * u);     // bright at the arrow
-            float dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2];
+            if (close(b)) continue;
+            float u = (float) i / last;
+            KineticaFx.glowLine(a[0], a[1], a[2], b[0], b[1], b[2], u < 0.5f ? 0xFF6A1F : 0xFFB12E,
+                strength * (0.1f + 0.9f * u), 0.8f + 3 * u * u);
+        }
+        float[] tip = path.get(last), before = path.get(last - 1);
+        if (!close(tip)) {
+            KineticaFx.glowLine(before[0], before[1], before[2], tip[0], tip[1], tip[2], 0xFFECD2, strength, 2);
+            diamond(tip[0], tip[1], tip[2], side, 0.16f, 0xFFD452, strength);
+        }
+        // two little diamonds drift off the tail, like the totem pieces
+        for (int k = 0; k < 2; k++) {
+            float u = 1 - ((time * 2.2f + k * 0.5f) % 1);
+            float[] p = along(path, u);
+            if (!close(p)) diamond(p[0], p[1] - (1 - u) * 0.45f, p[2], side, 0.04f + 0.07f * u, 0xFF8A2A, strength * u);
+        }
+        if (pulse >= 0 && pulse < 1) {       // the beat
+            float u = 1 - pulse * 0.85f;
+            float[] p = along(path, u), ahead = along(path, Math.min(1, u + 0.12f)), behind = along(path, u - 0.12f);
+            float dx = ahead[0] - behind[0], dy = ahead[1] - behind[1], dz = ahead[2] - behind[2];
             float length = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
-            if (length < 0.001f || b[0] * b[0] + b[1] * b[1] + b[2] * b[2] < 4) { before = null; continue; }   // keep your view clear
+            if (length < 0.001f || close(p)) return;
             dx /= length; dy /= length; dz /= length;
-            float flat = (float) Math.sqrt(dx * dx + dz * dz);
-            float sx = flat < 0.01f ? 1 : -dz / flat, sz = flat < 0.01f ? 0 : dx / flat;        // sideways
-            float ux = -sz * dy, uy = sz * dx - sx * dz, uz = sx * dy;                          // up
-
-            KineticaFx.glowLine(a[0], a[1], a[2], b[0], b[1], b[2], 0xFFB12E, fade, 1 + 3 * u);
-
-            // two flames wind around it and spread out toward the tail
-            float wide = 0.1f + 0.3f * (1 - u);
-            float[] now = new float[6];
-            for (int strand = 0; strand < 2; strand++) {
-                double turn = i * 0.8 - time + strand * Math.PI;
-                float c = (float) Math.cos(turn) * wide, n = (float) Math.sin(turn) * wide;
-                now[strand * 3] = b[0] + sx * c + ux * n;
-                now[strand * 3 + 1] = b[1] + uy * n;
-                now[strand * 3 + 2] = b[2] + sz * c + uz * n;
-                if (before != null) KineticaFx.glowLine(before[strand * 3], before[strand * 3 + 1], before[strand * 3 + 2],
-                    now[strand * 3], now[strand * 3 + 1], now[strand * 3 + 2], 0xFF4A14, fade, 1 + 2 * u);
-            }
-            before = now;
-
-            int back = size - 1 - i;       // how far behind the arrow we are
-            if (back % 5 == 0) {           // arrowheads ride along the streak
-                float open = 0.2f + 0.3f * u;
-                for (int side = -1; side <= 1; side += 2)
-                    KineticaFx.glowLine(b[0] - dx * open + sx * open * side, b[1] - dy * open, b[2] - dz * open + sz * open * side,
-                        b[0], b[1], b[2], back % 10 == 0 ? 0xFFB12E : 0xFF4A14, fade, 2.5f);
-            }
-            if (back % 4 == 2) {           // little diamonds drop off behind
-                double turn = back * 2.4;
-                float out = 0.2f + 0.7f * (1 - u), h = 0.06f + 0.08f * u;
-                float cx = b[0] + sx * (float) Math.cos(turn) * out, cz = b[2] + sz * (float) Math.cos(turn) * out;
-                float cy = b[1] + (float) Math.sin(turn) * out - (1 - u) * (1 - u);
-                float wx = (float) Math.cos(time + back) * h * 0.6f, wz = (float) Math.sin(time + back) * h * 0.6f;
-                int color = back % 8 == 2 ? 0xFFB12E : 0xFF4A14;
-                KineticaFx.glowLine(cx, cy + h, cz, cx + wx, cy, cz + wz, color, fade, 1.5f);
-                KineticaFx.glowLine(cx + wx, cy, cz + wz, cx, cy - h, cz, color, fade, 1.5f);
-                KineticaFx.glowLine(cx, cy - h, cz, cx - wx, cy, cz - wz, color, fade, 1.5f);
-                KineticaFx.glowLine(cx - wx, cy, cz - wz, cx, cy + h, cz, color, fade, 1.5f);
+            // the wings spread across your view, whichever way the arrow flies
+            float sx = dy * p[2] - dz * p[1], sy = dz * p[0] - dx * p[2], sz = dx * p[1] - dy * p[0];
+            float wide = (float) Math.sqrt(sx * sx + sy * sy + sz * sz);
+            if (wide < 0.001f) { sx = side.x(); sy = side.y(); sz = side.z(); wide = 1; }
+            float open = 0.25f + 0.3f * pulse, fade = (1 - pulse * pulse) * strength;
+            for (int wing = -1; wing <= 1; wing += 2) {
+                float w = open * wing / wide;
+                KineticaFx.glowLine(p[0] - dx * open + sx * w, p[1] - dy * open + sy * w, p[2] - dz * open + sz * w,
+                    p[0], p[1], p[2], 0xFFECD2, fade, 3);
             }
         }
     }
 
-    // a warning diamond that pulses under each TNT cart
-    private static void diamond(float x, float y, float z, float r, float fade) {
-        float[] xs = {r, 0, -r, 0}, zs = {0, r, 0, -r};
+    // keeps your view clear right in front of your face
+    private static boolean close(float[] p) { return p[0] * p[0] + p[1] * p[1] + p[2] * p[2] < 4; }
+
+    // the point part of the way along the trail, 0 is the tail and 1 is the arrow
+    private static float[] along(List<float[]> path, float u) {
+        float at = KineticaFx.clamp(u, 0, 1) * (path.size() - 1);
+        int i = Math.min((int) at, path.size() - 2);
+        float f = at - i;
+        float[] a = path.get(i), b = path.get(i + 1);
+        return new float[] {a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f};
+    }
+
+    private static void diamond(float x, float y, float z, Vector3fc side, float h, int color, float fade) {
+        float wx = side.x() * h * 0.6f, wz = side.z() * h * 0.6f;
+        KineticaFx.glowLine(x, y + h, z, x + wx, y, z + wz, color, fade, 1.5f);
+        KineticaFx.glowLine(x + wx, y, z + wz, x, y - h, z, color, fade, 1.5f);
+        KineticaFx.glowLine(x, y - h, z, x - wx, y, z - wz, color, fade, 1.5f);
+        KineticaFx.glowLine(x - wx, y, z - wz, x, y + h, z, color, fade, 1.5f);
+    }
+
+    private static boolean burningNear(class_243 cart) {
+        for (ArrayDeque<class_243> trail : TRAILS.values())
+            if (!trail.isEmpty() && KineticaFx.dist(trail.peekLast(), cart) < 6) return true;
+        return false;
+    }
+
+    // like the crystal telegraph: a quiet ring that nods to the beat and lights up when fire gets close
+    private static void telegraph(float x, float y, float z, long now, float beat, boolean primed, float strength) {
+        float wave = 0.5f + 0.5f * (float) Math.sin(now / (primed ? 60.0 : 400.0));
+        float radius = 0.72f + 0.06f * wave + 0.18f * beat;
+        float fade = Math.min(1, (primed ? 0.65f : 0.3f) + 0.2f * wave + 0.35f * beat) * strength;
+        flatRing(x, y, z, radius, primed ? 0xFFD452 : 0xFFA64C, fade, primed ? 2.5f : 1.2f);
         for (int i = 0; i < 4; i++) {
-            int n = (i + 1) % 4;
-            KineticaFx.glowLine(x + xs[i], y, z + zs[i], x + xs[n], y, z + zs[n], 0xFF2D2D, fade, 2.5f);
+            double a = i * Math.PI / 2;
+            float c = (float) Math.cos(a), n = (float) Math.sin(a), in = radius * (primed ? 0.55f : 0.82f);
+            KineticaFx.glowLine(x + c * in, y, z + n * in, x + c * radius, y, z + n * radius, 0xFFA64C, fade, 2);
         }
     }
 

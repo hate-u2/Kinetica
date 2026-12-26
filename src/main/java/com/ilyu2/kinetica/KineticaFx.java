@@ -54,6 +54,7 @@ public final class KineticaFx implements ClientModInitializer {
         loadConfig();
         Hitboxes.init();
         CartFx.init();
+        Badge.init();
         if (!CombatState.setupComplete) showEverything();
         ClientTickEvents.END_CLIENT_TICK.register(KineticaFx::tick);
         WorldRenderEvents.BEFORE_DEBUG_RENDER.register(KineticaFx::renderWorld);
@@ -86,6 +87,7 @@ public final class KineticaFx implements ClientModInitializer {
             MotionBlur.load(p);
             Hitboxes.load(p);
             CartFx.load(p);
+            Badge.load(p);
             NightMode.load(p);
         } catch (Exception ignored) { }
     }
@@ -99,6 +101,7 @@ public final class KineticaFx implements ClientModInitializer {
         MotionBlur.save(p);
         Hitboxes.save(p);
         CartFx.save(p);
+        Badge.save(p);
         NightMode.save(p);
         try (Writer w = Files.newBufferedWriter(configFile())) { p.store(w, "Kinetica totem and wind effects"); }
         catch (IOException ignored) { }
@@ -390,7 +393,7 @@ public final class KineticaFx implements ClientModInitializer {
         // ease in so your view doesn't snap
         float rise = clamp((System.nanoTime() - windAt) / 5.0e7f, 0, 1);
         float wind = windEffect ? 5.5f * pulse(windAt) * rise * windPower * windFov : 0;
-        return (pop + wind + MusicFx.fov() + CartFx.fov()) * CombatState.settingsCamera * CombatState.performanceScale();
+        return (pop + wind + MusicFx.fov()) * CombatState.settingsCamera * CombatState.performanceScale();
     }
 
     static void renderHud(class_332 ctx) {

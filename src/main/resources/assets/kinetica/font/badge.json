@@ -1,0 +1,5 @@
+{
+  "providers": [
+    { "type": "bitmap", "file": "kinetica:font/badge.png", "height": 6, "ascent": 6, "chars": ["\uE000"] }
+  ]
+}

@@ -41,7 +41,7 @@ public final class EffectsScreen extends class_437 {
    private int scrollTop, scrollBottom, maxScroll, scrollOffset;
 
    public EffectsScreen(class_437 parent) {
-      super(class_2561.method_43470("Kinetica 5.0.6"));
+      super(class_2561.method_43470("Kinetica 5.0.9"));
       this.parent = parent;
    }
 
@@ -273,6 +273,8 @@ public final class EffectsScreen extends class_437 {
          case "Sword PvP" -> this.buildSword();
          case "Particles" -> this.buildParticles();
          case "Visuals" -> {
+            this.head("Kinetica badge (tells your badge server who is on your tab list)");
+            this.flag("Show badges", Badge.enabled, v -> { Badge.enabled = v; KineticaFx.saveConfig(); });
             this.head("Sky");
             this.flag("Permanent night", NightMode.enabled, v -> { NightMode.enabled = v; KineticaFx.saveConfig(); });
             this.head("Screen");
@@ -288,11 +290,11 @@ public final class EffectsScreen extends class_437 {
          }
          case "Cart PvP" -> {
             this.head("TNT cart explosions");
-            this.flag("Big explosion", CartFx.boom, v -> { CartFx.boom = v; KineticaFx.saveConfig(); });
+            this.flag("Cart blast", CartFx.boom, v -> { CartFx.boom = v; KineticaFx.saveConfig(); });
             this.flag("Rail shards", CartFx.rails, v -> { CartFx.rails = v; KineticaFx.saveConfig(); });
-            this.flag("Glowing cracks", CartFx.cracks, v -> { CartFx.cracks = v; KineticaFx.saveConfig(); });
+            this.flag("Ground ring", CartFx.cracks, v -> { CartFx.cracks = v; KineticaFx.saveConfig(); });
             this.flag("Blast sounds", CartFx.sounds, v -> { CartFx.sounds = v; KineticaFx.saveConfig(); });
-            this.flag("Ground shake", CartFx.shake, v -> { CartFx.shake = v; KineticaFx.saveConfig(); });
+            this.flag("Camera kick", CartFx.shake, v -> { CartFx.shake = v; KineticaFx.saveConfig(); });
             this.sliders("Cart effect size");
             this.head("Setting up the shot");
             this.flag("Fire arrow trail", CartFx.arrowTrail, v -> { CartFx.arrowTrail = v; KineticaFx.saveConfig(); });

@@ -18,7 +18,9 @@
     "SwordStateMixin",
     "CrystalMusicMixin",
     "MotionBlurMixin",
-    "NightMixin"
+    "NightMixin",
+    "BadgeTabMixin",
+    "BadgeNameMixin"
   ],
   "injectors": {
     "defaultRequire": 1

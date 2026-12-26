@@ -1,0 +1,2 @@
+# Put your Worker address on the line below, then build.
+https://kinetica-badge.zipcat.workers.dev

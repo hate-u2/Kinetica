@@ -29,8 +29,12 @@ Kinetica is a client side Fabric mod that aims to make your PvP experience more 
 - Ambient ducking, so the fight cuts through the surrounding noise
 
 ### Cart PvP
-- Mine-style TNT cart blast drawn by Kinetica: flash, shockwaves, rising blast cloud, sparks, cracks, sound and ground shake
-- Fire arrow trail and a marker under TNT carts
+- Short, punchy TNT cart blast in the same style as the crystal and anchor effects, with the same camera kick
+- Clean fire arrow trail and a ring under TNT carts that lights up when fire gets close
+- With Music on, the blast echoes on the next beat and arrows pulse with the song
+
+### Kinetica badge
+- Players using Kinetica get a small icon on their nametag and in the tab list. Needs a free badge server, see `cloudflare/SETUP.md` (that file also lists what gets sent)
 
 ### Night toggle
 - Keeps your sky at midnight (Visuals tab)
