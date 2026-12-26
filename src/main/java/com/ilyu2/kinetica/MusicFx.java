@@ -46,6 +46,7 @@ public final class MusicFx {
     }
 
     static void load(Properties p) {
+        Lyrics.load(p);
         enabled = Boolean.parseBoolean(p.getProperty("music"));
         rainbow = Boolean.parseBoolean(p.getProperty("musicRainbow"));
         edges = KineticaFx.bool(p, "musicEdges"); bars = KineticaFx.bool(p, "musicBars"); title = KineticaFx.bool(p, "musicTitle");
@@ -54,6 +55,7 @@ public final class MusicFx {
         intensity = KineticaFx.num(p, "musicIntensity"); sensitivity = KineticaFx.num(p, "musicSensitivity");
     }
     static void save(Properties p) {
+        Lyrics.save(p);
         p.setProperty("music", "" + enabled); p.setProperty("musicRainbow", "" + rainbow);
         p.setProperty("musicEdges", "" + edges); p.setProperty("musicBars", "" + bars); p.setProperty("musicTitle", "" + title);
         p.setProperty("musicRing", "" + ring); p.setProperty("musicBoost", "" + boost); p.setProperty("musicCamera", "" + camera);
@@ -105,6 +107,7 @@ public final class MusicFx {
         helper = null;
         if (process != null) process.destroy();
         song = ""; energy = 0; beatAt = 0; Arrays.fill(HISTORY, 0); HITS.clear();
+        Lyrics.clear();
     }
 
     private static void read(Process process) {
@@ -117,6 +120,10 @@ public final class MusicFx {
                                 Float.parseFloat(v[3]), System.nanoTime());
                     }
                     else if (line.startsWith("L ")) { drums = false; hear(Float.parseFloat(line.substring(2)), System.nanoTime()); }
+                    else if (line.startsWith("P ")) {
+                        String[] v = line.split(" ");
+                        if (v.length == 6) Lyrics.now(Long.parseLong(v[1]), Long.parseLong(v[2]), v[3].equals("1"), text(v[4]), text(v[5]));
+                    }
                     else if (line.startsWith("T ")) song = new String(Base64.getDecoder().decode(line.substring(2).trim()), StandardCharsets.UTF_8);
                 } catch (IllegalArgumentException ignored) { }
             }
@@ -125,6 +132,11 @@ public final class MusicFx {
             helper = null; failed = true; energy = 0;
             status = "Helper stopped. Turn Music off and on to retry";
         }
+    }
+
+    // "-" stands for an empty name
+    private static String text(String v) {
+        return v.equals("-") ? "" : new String(Base64.getDecoder().decode(v), StandardCharsets.UTF_8);
     }
 
     // takes a tiny slice of sound and checks it for drums
@@ -228,6 +240,7 @@ public final class MusicFx {
 
     static void hud(class_332 g, int w, int h) {
         if (!live()) return;
+        Lyrics.hud(g, w, h);
         class_310 mc = class_310.method_1551();
         int color = tint(0xC58CFF);
         float pulse = beat() * Math.min(1.5f, intensity);

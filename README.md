@@ -38,6 +38,7 @@ Kinetica is a client side Fabric mod that aims to make your PvP experience more 
 
 ### Music sync (Windows)
 - Effects follow the beat of your music player or browser
+- Optional timed lyrics from [LRCLIB](https://lrclib.net) with words that light up as they play, on your screen or placed in the world. Off by default; when on, the song name and artist are sent to lrclib.net
 - Voice chat apps like Discord aren't listened to. Discord opened in a browser still is
 
 ### Night toggle

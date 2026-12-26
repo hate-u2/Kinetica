@@ -36,7 +36,7 @@ public final class EffectsScreen extends class_437 {
    private final List<Mark> marks = new ArrayList<>();
    private final List<Swatch> swatches = new ArrayList<>();
    private final List<Maker> pending = new ArrayList<>();
-   private class_339 musicStatus;
+   private class_339 musicStatus, lyricsStatus;
    private int contentLeft, contentWidth, columns, cursor;
    private int scrollTop, scrollBottom, maxScroll, scrollOffset;
 
@@ -61,6 +61,7 @@ public final class EffectsScreen extends class_437 {
       this.swatches.clear();
       this.pending.clear();
       this.musicStatus = null;
+      this.lyricsStatus = null;
       this.particleButtons = null;
       int w = this.field_22789, h = this.field_22790;
       boolean advanced = KineticaFx.advancedMenu;
@@ -441,8 +442,45 @@ public final class EffectsScreen extends class_437 {
       this.musicFlag("Edge glow", MusicFx.edges, v -> MusicFx.edges = v);
       this.musicFlag("Loudness bars", MusicFx.bars, v -> MusicFx.bars = v);
       this.musicFlag("Song title", MusicFx.title, v -> MusicFx.title = v);
+      this.head("Lyrics (turn music on first)");
+      this.musicOnly("Lyrics", Lyrics.enabled, v -> { Lyrics.enabled = v; Lyrics.clear(); KineticaFx.saveConfig(); });
+      this.lyricsStatus = this.full((x, y, w) -> class_4185.method_46430(class_2561.method_43470(Lyrics.statusText()), b -> { })
+         .method_46434(x, y, w, 20).method_46431());
+      this.musicOnly("Show next line", Lyrics.nextLine, v -> { Lyrics.nextLine = v; KineticaFx.saveConfig(); });
+      this.musicOnly("3D lyrics", Lyrics.threeD, v -> { Lyrics.threeD = v; KineticaFx.saveConfig(); this.method_41843(); });
+      if (Lyrics.threeD) {      // these only matter in 3D
+         this.head("Show 3D lyrics on");
+         this.chips(Lyrics.VIEWS, class_2561::method_43470, Lyrics.view, v -> { Lyrics.view = v; KineticaFx.saveConfig(); });
+         this.sliders("3D lyrics size");
+      }
+      this.head("Screen lyrics position");
+      this.chips(Lyrics.PLACES, class_2561::method_43470, Lyrics.place, v -> { Lyrics.place = v; KineticaFx.saveConfig(); });
+      this.head("Lyrics timing (+ shows words sooner)");
+      this.chips(Lyrics.TIMING, class_2561::method_43470, Lyrics.timing, v -> { Lyrics.timing = v; KineticaFx.saveConfig(); });
+      this.head("Lyrics colour");
+      this.buildLyricsColor();
+      this.sliders("Lyrics size");
       this.head("Tuning");
       this.sliders("Music intensity", "Beat sensitivity");
+   }
+
+   private void buildLyricsColor() {
+      class_339 field = this.full((x, y, w) -> {
+         class_342 box = new class_342(this.field_22793, x, y, w, 20, class_2561.method_43470("Lyrics colour"));
+         box.method_1880(7);
+         box.method_47404(class_2561.method_43470("#C58CFF"));
+         box.method_1890(v -> v.matches("#?[0-9a-fA-F]{0,6}"));
+         box.method_1852(Lyrics.color);
+         box.method_47400(class_7919.method_47407(class_2561.method_43470("Type a hex colour for the lyrics. Rainbow effects overrides it.")));
+         box.method_1863(v -> {
+            String hex = MotionBlur.hex(v);
+            if (hex.isEmpty()) return;   // still typing
+            Lyrics.color = hex;
+            KineticaFx.saveConfig();
+         });
+         return box;
+      });
+      this.swatches.add(new Swatch(field, () -> Lyrics.color));
    }
 
    private void musicFlag(String label, boolean value, Consumer<Boolean> setter) {
@@ -771,6 +809,8 @@ public final class EffectsScreen extends class_437 {
          new EffectsScreen.Setting("Motion Blur", "Motion blur strength", MotionBlur.strength, value -> MotionBlur.strength = value, 1.0F),
          new EffectsScreen.Setting("Motion Blur", "Motion blur clear middle", MotionBlur.clear, value -> MotionBlur.clear = value, 1.0F),
          new EffectsScreen.Setting("Cart PvP", "Cart effect size", CartFx.size, value -> CartFx.size = value, 2.0F),
+         new EffectsScreen.Setting("Music", "Lyrics size", Lyrics.size, value -> Lyrics.size = value, 2.0F),
+         new EffectsScreen.Setting("Music", "3D lyrics size", Lyrics.worldSize, value -> Lyrics.worldSize = value, 2.0F),
          new EffectsScreen.Setting("Music", "Music intensity", MusicFx.intensity, value -> MusicFx.intensity = value, 2.0F),
          new EffectsScreen.Setting("Music", "Beat sensitivity", MusicFx.sensitivity, value -> MusicFx.sensitivity = value, 2.0F),
          new EffectsScreen.Setting("Totem & Wind", "Totem wing size", KineticaFx.novaSize, value -> KineticaFx.novaSize = value, 2.0F),
@@ -995,6 +1035,7 @@ public final class EffectsScreen extends class_437 {
          }
       }
       if (this.musicStatus != null) this.musicStatus.method_25355(class_2561.method_43470(MusicFx.statusText()));
+      if (this.lyricsStatus != null) this.lyricsStatus.method_25355(class_2561.method_43470(Lyrics.statusText()));
       super.method_25394(graphics, mouseX, mouseY, partialTick);
       // little squares that show each colour
       for (Swatch swatch : this.swatches) {
@@ -1291,6 +1332,11 @@ public final class EffectsScreen extends class_437 {
          case "Edge glow" -> "Glows at the sides of your screen on the beat.";
          case "Loudness bars" -> "Small bars at the top that follow the sound.";
          case "Song title" -> "Shows the current song at the top of your screen.";
+         case "Lyrics" -> "Sends the song name and artist to lrclib.net to find the words. Browser video titles count too.";
+         case "3D lyrics" -> "Each line lands in its own spot in the world near you.";
+         case "Show next line" -> "Shows the coming line underneath.";
+         case "Lyrics size" -> "How big the words are on your screen.";
+         case "3D lyrics size" -> "How big the words are in the world.";
          case "Music intensity" -> "Sets how strong the music effects are.";
          case "Beat sensitivity" -> "Higher picks up softer beats.";
          case "Master toggle" -> "Turns all Mace and Lunge feedback on or off.";

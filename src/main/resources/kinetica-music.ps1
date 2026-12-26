@@ -1,6 +1,7 @@
 # Music helper: tells the game how loud your sound is and what song is playing
 # it only listens to music players and browsers, never Discord or other voice apps
-# nothing gets saved or sent anywhere
+# nothing gets saved, and this script sends nothing anywhere
+# if you turn Lyrics on, the game asks lrclib.net about the song name and artist
 # old Windows only gets the overall loudness
 param([int]$GamePid)
 $ErrorActionPreference = 'Stop'
@@ -251,7 +252,30 @@ $supported = [Environment]::OSVersion.Version.Build -ge 19041
 $listening = 0          # process id being recorded
 $clock = [Diagnostics.Stopwatch]::StartNew()
 $next = 0
+$nextSpot = 0
+
+# tells the game where you are in the song, for lyrics
+function Text($value) { if ($value) { [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($value)) } else { '-' } }
+$artist = ''; $track = ''
 while ($true) {
+    if ($clock.ElapsedMilliseconds -ge $nextSpot) {
+        $nextSpot = $clock.ElapsedMilliseconds + 500
+        try {
+            $session = $manager.GetCurrentSession()
+            if ($session) {
+                $line = $session.GetTimelineProperties()
+                $playing = [string]$session.GetPlaybackInfo().PlaybackStatus -eq 'Playing'
+                $at = $line.Position.TotalMilliseconds
+                # players only report now and then, so add the time since
+                $age = ([DateTimeOffset]::UtcNow - $line.LastUpdatedTime).TotalMilliseconds
+                if ($playing -and $line.LastUpdatedTime.Year -gt 2000 -and $age -gt 0) { $at += $age }
+                # built first, commas inside WriteLine( ) would split it up
+                $spot = 'P {0} {1} {2} {3} {4}' -f [long]$at, [long]($line.EndTime - $line.StartTime).TotalMilliseconds,
+                    [int]$playing, (Text $artist), (Text $track)
+                [Console]::Out.WriteLine($spot)
+            }
+        } catch { }
+    }
     if ($clock.ElapsedMilliseconds -ge $next) {
         $next = $clock.ElapsedMilliseconds + 2000
         if (-not (Get-Process -Id $GamePid -ErrorAction SilentlyContinue)) { break }
@@ -264,12 +288,12 @@ while ($true) {
                 else { [KineticaCapture]::Stop() }
             } catch { }      # tries again in 2 seconds
         }
-        $title = ''
+        $title = ''; $artist = ''; $track = ''
         try {
             $session = $manager.GetCurrentSession()
             if ($session) {
                 $info = Await ($session.TryGetMediaPropertiesAsync()) $infoType
-                if ($info.Title) { $title = $info.Title; if ($info.Artist) { $title = $info.Artist + ' - ' + $title } }
+                if ($info.Title) { $track = $info.Title; $artist = $info.Artist; $title = $info.Title; if ($info.Artist) { $title = $info.Artist + ' - ' + $title } }
             }
         } catch { }
         [Console]::Out.WriteLine('T ' + [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($title)))

@@ -278,8 +278,8 @@ public final class KineticaFx implements ClientModInitializer {
     static void renderWorld(WorldRenderContext ctx) {
         ACTIVE.removeIf(f -> f.age() > (f.type == POP ? POP_LIFE : BURST_LIFE));
         class_310 mc = class_310.method_1551();
-        boolean sword = SwordFx.hasEffects(), carts = CartFx.hasEffects();
-        if ((ACTIVE.isEmpty() && !sword && !carts && !MusicFx.ringActive()) || CombatState.visualStrength() <= 0 || mc.field_1724 == null) return;
+        boolean sword = SwordFx.hasEffects(), carts = CartFx.hasEffects(), words = Lyrics.inWorld();
+        if ((ACTIVE.isEmpty() && !sword && !carts && !words && !MusicFx.ringActive()) || CombatState.visualStrength() <= 0 || mc.field_1724 == null) return;
         class_243 cam = mc.field_1773.method_19418().method_71156();
         Vector3fc left = mc.field_1773.method_19418().method_35689();
         if (ctx.consumers() == null) return;
@@ -304,6 +304,7 @@ public final class KineticaFx implements ClientModInitializer {
         SwordFx.render(cam);
         CartFx.render(cam);
         MusicFx.renderRing(mc.field_1724.method_73189(), cam, strength);
+        if (words && !CombatState.panic) Lyrics.world(ctx, matrices, cam);      // last, it draws text
     }
 
     // totem pop: gold wings open behind the player
