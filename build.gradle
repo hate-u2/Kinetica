@@ -1,6 +1,6 @@
 plugins { id 'java' }
 
-version = '5.0.9'
+version = '5.0.13'
 def base = 'base/compiled-parts.jar'   // the part of the mod that's already built, this is NOT your finished jar
 
 // stubs are fake Minecraft and Fabric methods so it compiles, they don't ship
@@ -18,7 +18,7 @@ tasks.withType(JavaCompile).configureEach {
 
 processResources {
     inputs.property 'version', project.version
-    filesMatching('fabric.mod.json') { expand 'version': project.version }
+    filesMatching(['fabric.mod.json', 'kinetica-version.txt']) { expand 'version': project.version }
 }
 
 jar {

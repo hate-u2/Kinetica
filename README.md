@@ -34,7 +34,7 @@ Kinetica is a client side Fabric mod that aims to make your PvP experience more 
 - With Music on, the blast echoes on the next beat and arrows pulse with the song
 
 ### Kinetica badge
-- Players using Kinetica get a small icon on their nametag and in the tab list. Needs a free badge server, see `cloudflare/SETUP.md` (that file also lists what gets sent)
+- Players using Kinetica get a small icon on their nametag and in the tab list. Turning off "Show badges" only hides them on your screen, others still see yours. Needs a free badge server, see `cloudflare/SETUP.md` (that file also lists what gets sent)
 
 ### Night toggle
 - Keeps your sky at midnight (Visuals tab)

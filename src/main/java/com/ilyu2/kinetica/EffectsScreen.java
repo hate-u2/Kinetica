@@ -41,7 +41,7 @@ public final class EffectsScreen extends class_437 {
    private int scrollTop, scrollBottom, maxScroll, scrollOffset;
 
    public EffectsScreen(class_437 parent) {
-      super(class_2561.method_43470("Kinetica 5.0.9"));
+      super(Badge.title());
       this.parent = parent;
    }
 
@@ -273,7 +273,7 @@ public final class EffectsScreen extends class_437 {
          case "Sword PvP" -> this.buildSword();
          case "Particles" -> this.buildParticles();
          case "Visuals" -> {
-            this.head("Kinetica badge (tells your badge server who is on your tab list)");
+            this.head("Kinetica badge (others can still see yours when off)");
             this.flag("Show badges", Badge.enabled, v -> { Badge.enabled = v; KineticaFx.saveConfig(); });
             this.head("Sky");
             this.flag("Permanent night", NightMode.enabled, v -> { NightMode.enabled = v; KineticaFx.saveConfig(); });

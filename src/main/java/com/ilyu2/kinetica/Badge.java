@@ -22,7 +22,8 @@ public final class Badge {
     private static String server = "";
     private static HttpClient http;
     private static Object connection;
-    private static long nextPing, nextAsk, recheck;
+    private static volatile long nextPing;
+    private static long nextAsk, recheck;
 
     static void init() {
         server = readServer();
@@ -43,7 +44,7 @@ public final class Badge {
 
     private static void tick(class_310 mc) {
         class_634 net = mc.method_1562();
-        if (!enabled || server.isEmpty() || net == null) {       // off means nothing gets sent at all
+        if (server.isEmpty() || net == null) {
             connection = null; USERS.clear(); KNOWN.clear();
             return;
         }
@@ -51,7 +52,12 @@ public final class Badge {
         if (net != connection) {          // just joined
             connection = net; KNOWN.clear(); nextAsk = now + 3000; recheck = now + 20_000;
         }
+        // always sign in, so others can see your badge even when you hide badges
         if (now >= nextPing) { nextPing = now + PING_EVERY; ping(mc); }
+        if (!enabled) {                   // hidden: no need to send the tab list
+            connection = null; USERS.clear(); KNOWN.clear();
+            return;
+        }
 
         List<UUID> online = new ArrayList<>();
         for (class_640 entry : net.method_45732()) online.add(entry.method_2966().id());
@@ -67,19 +73,45 @@ public final class Badge {
 
     private static void ping(class_310 mc) {
         UUID id = mc.method_1548().method_44717();
-        class_7853 keys = mc.method_43590();
-        if (id == null || keys == null) return;
-        keys.method_46522().thenAcceptAsync(found -> found.ifPresent(pair -> {
+        class_7853 keys = profileKeys(mc);
+        if (id == null || keys == null) { retryPing("no account id or profile keys"); return; }
+        keys.method_46522().thenAcceptAsync(found -> found.ifPresentOrElse(pair -> {
             try {
                 class_7428.class_7443 data = pair.comp_742().comp_767();
                 String host = URI.create(server).getAuthority();
                 post("/ping", pingBody(host, id, pair.comp_741(), data.comp_770(), data.comp_769().toEpochMilli(),
-                        data.comp_771(), System.currentTimeMillis()));
+                        data.comp_771(), System.currentTimeMillis())).whenComplete((response, error) -> {
+                    if (error != null) retryPing("could not reach server: " + error);
+                    else if (response.statusCode() / 100 != 2) retryPing("HTTP " + response.statusCode() + " " + response.body());
+                    else log("ping ok as " + plain(id) + ": " + response.body());
+                });
             } catch (GeneralSecurityException e) {
-                System.out.println("[Kinetica] badge sign-in failed: " + e);
+                retryPing("sign-in failed: " + e);
             }
-        }));
+        }, () -> retryPing("this launcher/account has no profile keys")));
     }
+
+    // No Chat Reports makes the normal getter return no keys, so read the field itself.
+    // This is only for the badge sign-in, chat signing is left as it is.
+    private static class_7853 profileKeys(class_310 mc) {
+        try {
+            for (java.lang.reflect.Field field : class_310.class.getDeclaredFields()) {
+                if (field.getType() != class_7853.class) continue;
+                field.setAccessible(true);
+                return (class_7853) field.get(mc);
+            }
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            log("could not read profile keys: " + e);
+        }
+        return mc.method_43590();
+    }
+
+    private static void retryPing(String why) {
+        nextPing = System.currentTimeMillis() + 30_000;
+        log("ping failed, retrying in 30s: " + why);
+    }
+
+    private static void log(String text) { System.out.println("[Kinetica] badge " + text); }
 
     // proves which account this is without ever sending your login token
     static String pingBody(String host, UUID id, PrivateKey key, PublicKey publicKey, long expiresAt, byte[] keySignature,
@@ -100,8 +132,11 @@ public final class Badge {
         StringJoiner ids = new StringJoiner("\",\"", "{\"uuids\":[\"", "\"]}");
         for (UUID id : online.subList(0, Math.min(200, online.size()))) ids.add(plain(id));
         Object asked = connection;
-        post("/lookup", ids.toString()).thenAccept(response -> {
-            if (response.statusCode() != 200 || asked != connection) return;
+        post("/lookup", ids.toString()).whenComplete((response, error) -> {
+            if (error != null) { log("lookup could not reach server: " + error); return; }
+            if (response.statusCode() != 200) { log("lookup failed: HTTP " + response.statusCode() + " " + response.body()); return; }
+            if (asked != connection) return;
+            log("lookup asked " + ids + " got " + response.body());
             Set<UUID> found = new HashSet<>();
             for (Matcher m = ID.matcher(response.body()); m.find(); ) found.add(dashed(m.group(1)));
             USERS.retainAll(found);
@@ -125,14 +160,27 @@ public final class Badge {
     // puts the icon in front of a name, you always see your own
     public static class_2561 decorate(UUID id, class_2561 name) {
         if (!enabled || name == null || !(USERS.contains(id) || isMe(id))) return name;
-        class_2583 icon = class_2583.field_24360
-                .method_27704(new class_11719.class_11721(class_2960.method_60655("kinetica", "badge")))
-                .method_36139(0xFFFFFF);       // keep the icon's own colours on coloured names
         return class_2561.method_43473()
-                .method_10852(class_2561.method_43470("\uE000").method_10862(icon))
+                .method_10852(icon())
                 .method_10852(class_2561.method_43470(" "))
                 .method_10852(name);
     }
+    static class_2561 icon() {
+        class_2583 style = class_2583.field_24360
+                .method_27704(new class_11719.class_11721(class_2960.method_60655("kinetica", "badge")))
+                .method_36139(0xFFFFFF);       // keep the icon's own colours on coloured text
+        return class_2561.method_43470("\uE000").method_10862(style);
+    }
+
+    // "Kinetica <version>" with the icon, shown in the settings menu whatever the toggle says
+    static class_2561 title() {
+        String version = "";
+        try (InputStream in = Badge.class.getResourceAsStream("/kinetica-version.txt")) {
+            if (in != null) version = new String(in.readAllBytes(), StandardCharsets.UTF_8).trim();
+        } catch (IOException ignored) { }
+        return class_2561.method_43470("Kinetica " + version + " ").method_10852(icon());
+    }
+
     private static boolean isMe(UUID id) {
         class_310 mc = class_310.method_1551();
         return mc.field_1724 != null && id.equals(mc.field_1724.method_5667());
