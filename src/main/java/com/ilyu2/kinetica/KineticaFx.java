@@ -55,6 +55,7 @@ public final class KineticaFx implements ClientModInitializer {
         Hitboxes.init();
         CartFx.init();
         Badge.init();
+        UpdateCheck.init();
         if (!CombatState.setupComplete) showEverything();
         ClientTickEvents.END_CLIENT_TICK.register(KineticaFx::tick);
         WorldRenderEvents.BEFORE_DEBUG_RENDER.register(KineticaFx::renderWorld);

@@ -1,0 +1,1 @@
+package net.minecraft;public class class_370{public static class class_9037{public static final class_9037 field_47585=null;}public static void method_27024(class_374 m,class_9037 t,class_2561 a,class_2561 b){}}
