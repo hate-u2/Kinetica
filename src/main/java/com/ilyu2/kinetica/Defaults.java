@@ -107,6 +107,8 @@ public final class Defaults {
         MusicFx.update();
         MotionBlur.load(new java.util.Properties());
         Hitboxes.load(new java.util.Properties());
+        CartFx.load(new java.util.Properties());
+        NightMode.load(new java.util.Properties());
         KineticaFx.showEverything();
         CombatState.panic = false;
         CombatState.save();

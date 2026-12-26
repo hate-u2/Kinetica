@@ -1,6 +1,6 @@
 plugins { id 'java' }
 
-version = '4.2.31'
+version = '5.0.6'
 def base = 'base/compiled-parts.jar'   // the part of the mod that's already built, this is NOT your finished jar
 
 // stubs are fake Minecraft and Fabric methods so it compiles, they don't ship

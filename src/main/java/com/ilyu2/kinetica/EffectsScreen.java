@@ -22,7 +22,7 @@ import net.minecraft.class_4185.class_7840;
 
 @Environment(EnvType.CLIENT)
 public final class EffectsScreen extends class_437 {
-   private static final List<String> CATEGORIES = List.of("Camera", "Mace", "Sword PvP", "Particles", "Visuals", "Hitboxes", "Motion Blur", "Events", "Audio", "HUD", "Cosmetics", "Totem & Wind", "Music");
+   private static final List<String> CATEGORIES = List.of("Camera", "Mace", "Sword PvP", "Cart PvP", "Particles", "Visuals", "Hitboxes", "Motion Blur", "Events", "Audio", "HUD", "Cosmetics", "Totem & Wind", "Music");
    private final class_437 parent;
    private String selectedCategory = "Camera";
    private String selectedMacePage = "Main";
@@ -41,7 +41,7 @@ public final class EffectsScreen extends class_437 {
    private int scrollTop, scrollBottom, maxScroll, scrollOffset;
 
    public EffectsScreen(class_437 parent) {
-      super(class_2561.method_43470("Kinetica 4.2.31"));
+      super(class_2561.method_43470("Kinetica 5.0.6"));
       this.parent = parent;
    }
 
@@ -73,7 +73,7 @@ public final class EffectsScreen extends class_437 {
       int side = 0;
       if (advanced) {
          side = Math.max(74, Math.min(104, w / 4));
-         int step = Math.max(14, Math.min(23, (this.scrollBottom - this.scrollTop) / CATEGORIES.size()));
+         int step = Math.max(12, Math.min(23, (this.scrollBottom - this.scrollTop) / CATEGORIES.size()));
          for (int i = 0; i < CATEGORIES.size(); i++) {
             String category = CATEGORIES.get(i);
             class_2561 name = category.equals("Sword PvP")
@@ -273,6 +273,8 @@ public final class EffectsScreen extends class_437 {
          case "Sword PvP" -> this.buildSword();
          case "Particles" -> this.buildParticles();
          case "Visuals" -> {
+            this.head("Sky");
+            this.flag("Permanent night", NightMode.enabled, v -> { NightMode.enabled = v; KineticaFx.saveConfig(); });
             this.head("Screen");
             this.sliders("Visual strength", "Exposure flash", "Health treatment");
             this.head("Crystal shockwaves");
@@ -283,6 +285,18 @@ public final class EffectsScreen extends class_437 {
                v -> com.ilyu2.kinetica.CombatState.worldShockwaveMotionBlur = v);
             this.head("Anchor shockwaves");
             this.sliders("Anchor shockwave", "Anchor shockwave spread");
+         }
+         case "Cart PvP" -> {
+            this.head("TNT cart explosions");
+            this.flag("Big explosion", CartFx.boom, v -> { CartFx.boom = v; KineticaFx.saveConfig(); });
+            this.flag("Rail shards", CartFx.rails, v -> { CartFx.rails = v; KineticaFx.saveConfig(); });
+            this.flag("Glowing cracks", CartFx.cracks, v -> { CartFx.cracks = v; KineticaFx.saveConfig(); });
+            this.flag("Blast sounds", CartFx.sounds, v -> { CartFx.sounds = v; KineticaFx.saveConfig(); });
+            this.flag("Ground shake", CartFx.shake, v -> { CartFx.shake = v; KineticaFx.saveConfig(); });
+            this.sliders("Cart effect size");
+            this.head("Setting up the shot");
+            this.flag("Fire arrow trail", CartFx.arrowTrail, v -> { CartFx.arrowTrail = v; KineticaFx.saveConfig(); });
+            this.flag("TNT cart marker", CartFx.marker, v -> { CartFx.marker = v; KineticaFx.saveConfig(); });
          }
          case "Hitboxes" -> {
             this.head("Player hitboxes (press your hitbox key to toggle)");
@@ -754,6 +768,7 @@ public final class EffectsScreen extends class_437 {
       return List.of(
          new EffectsScreen.Setting("Motion Blur", "Motion blur strength", MotionBlur.strength, value -> MotionBlur.strength = value, 1.0F),
          new EffectsScreen.Setting("Motion Blur", "Motion blur clear middle", MotionBlur.clear, value -> MotionBlur.clear = value, 1.0F),
+         new EffectsScreen.Setting("Cart PvP", "Cart effect size", CartFx.size, value -> CartFx.size = value, 2.0F),
          new EffectsScreen.Setting("Music", "Music intensity", MusicFx.intensity, value -> MusicFx.intensity = value, 2.0F),
          new EffectsScreen.Setting("Music", "Beat sensitivity", MusicFx.sensitivity, value -> MusicFx.sensitivity = value, 2.0F),
          new EffectsScreen.Setting("Totem & Wind", "Totem wing size", KineticaFx.novaSize, value -> KineticaFx.novaSize = value, 2.0F),
@@ -1247,6 +1262,15 @@ public final class EffectsScreen extends class_437 {
       }
       String exactDescription = switch (label) {
          case "Sword PvP" -> "Configure separate cosmetic feedback for swords, axes, shields, bows, and crossbows.";
+         case "Permanent night" -> "Your sky stays at midnight. Only you see it. Takes a second to change.";
+         case "Big explosion" -> "A flash, shockwaves, a rising blast cloud and sparks when a TNT cart blows.";
+         case "Rail shards" -> "A few bits of rail spin away.";
+         case "Glowing cracks" -> "The floor splits open and glows for a moment.";
+         case "Blast sounds" -> "A deep boom with cracking rock and metal.";
+         case "Ground shake" -> "Shakes your view. Uses your camera strength.";
+         case "Cart effect size" -> "How big the explosion is.";
+         case "Fire arrow trail" -> "A blazing streak with arrowheads and embers behind burning arrows.";
+         case "TNT cart marker" -> "A pulsing red diamond under TNT carts.";
          case "Player hitboxes" -> "Boxes around players only. Invisible players stay hidden.";
          case "Follow the music" -> "New colour and thicker lines on each beat.";
          case "Motion blur" -> "Smears your screen as things move. Your HUD stays sharp.";

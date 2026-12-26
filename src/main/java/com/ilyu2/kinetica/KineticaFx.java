@@ -53,6 +53,7 @@ public final class KineticaFx implements ClientModInitializer {
     public void onInitializeClient() {
         loadConfig();
         Hitboxes.init();
+        CartFx.init();
         if (!CombatState.setupComplete) showEverything();
         ClientTickEvents.END_CLIENT_TICK.register(KineticaFx::tick);
         WorldRenderEvents.BEFORE_DEBUG_RENDER.register(KineticaFx::renderWorld);
@@ -84,6 +85,8 @@ public final class KineticaFx implements ClientModInitializer {
             MusicFx.load(p);
             MotionBlur.load(p);
             Hitboxes.load(p);
+            CartFx.load(p);
+            NightMode.load(p);
         } catch (Exception ignored) { }
     }
     static void saveConfig() {
@@ -95,6 +98,8 @@ public final class KineticaFx implements ClientModInitializer {
         MusicFx.save(p);
         MotionBlur.save(p);
         Hitboxes.save(p);
+        CartFx.save(p);
+        NightMode.save(p);
         try (Writer w = Files.newBufferedWriter(configFile())) { p.store(w, "Kinetica totem and wind effects"); }
         catch (IOException ignored) { }
     }
@@ -269,8 +274,8 @@ public final class KineticaFx implements ClientModInitializer {
     static void renderWorld(WorldRenderContext ctx) {
         ACTIVE.removeIf(f -> f.age() > (f.type == POP ? POP_LIFE : BURST_LIFE));
         class_310 mc = class_310.method_1551();
-        boolean sword = SwordFx.hasEffects();
-        if ((ACTIVE.isEmpty() && !sword && !MusicFx.ringActive()) || CombatState.visualStrength() <= 0 || mc.field_1724 == null) return;
+        boolean sword = SwordFx.hasEffects(), carts = CartFx.hasEffects();
+        if ((ACTIVE.isEmpty() && !sword && !carts && !MusicFx.ringActive()) || CombatState.visualStrength() <= 0 || mc.field_1724 == null) return;
         class_243 cam = mc.field_1773.method_19418().method_71156();
         Vector3fc left = mc.field_1773.method_19418().method_35689();
         if (ctx.consumers() == null) return;
@@ -293,6 +298,7 @@ public final class KineticaFx implements ClientModInitializer {
             }
         }
         SwordFx.render(cam);
+        CartFx.render(cam);
         MusicFx.renderRing(mc.field_1724.method_73189(), cam, strength);
     }
 
@@ -384,7 +390,7 @@ public final class KineticaFx implements ClientModInitializer {
         // ease in so your view doesn't snap
         float rise = clamp((System.nanoTime() - windAt) / 5.0e7f, 0, 1);
         float wind = windEffect ? 5.5f * pulse(windAt) * rise * windPower * windFov : 0;
-        return (pop + wind + MusicFx.fov()) * CombatState.settingsCamera * CombatState.performanceScale();
+        return (pop + wind + MusicFx.fov() + CartFx.fov()) * CombatState.settingsCamera * CombatState.performanceScale();
     }
 
     static void renderHud(class_332 ctx) {

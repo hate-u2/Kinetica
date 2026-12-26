@@ -28,6 +28,13 @@ Kinetica is a client side Fabric mod that aims to make your PvP experience more 
 - Improved explosion sounds (off by default)
 - Ambient ducking, so the fight cuts through the surrounding noise
 
+### Cart PvP
+- Mine-style TNT cart blast drawn by Kinetica: flash, shockwaves, rising blast cloud, sparks, cracks, sound and ground shake
+- Fire arrow trail and a marker under TNT carts
+
+### Night toggle
+- Keeps your sky at midnight (Visuals tab)
+
 ### Hitboxes
 - Player-only hitboxes in your own colour or following your music, toggled with H
 

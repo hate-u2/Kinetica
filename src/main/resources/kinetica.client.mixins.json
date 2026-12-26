@@ -17,7 +17,8 @@
     "SwordFxMixin",
     "SwordStateMixin",
     "CrystalMusicMixin",
-    "MotionBlurMixin"
+    "MotionBlurMixin",
+    "NightMixin"
   ],
   "injectors": {
     "defaultRequire": 1

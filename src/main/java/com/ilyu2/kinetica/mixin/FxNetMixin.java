@@ -1,4 +1,5 @@
 package com.ilyu2.kinetica.mixin;
+import com.ilyu2.kinetica.CartFx;
 import com.ilyu2.kinetica.KineticaFx;
 import net.minecraft.*;
 import org.spongepowered.asm.mixin.Mixin;
@@ -17,7 +18,9 @@ public abstract class FxNetMixin {
     }
     @Inject(method = "method_11124", at = @At("HEAD"))
     private void kineticafx$wind(class_2664 packet, CallbackInfo ci) {
-        if (class_310.method_1551().method_18854()) KineticaFx.explosion(packet.comp_2883(), packet.comp_2886());
+        if (!class_310.method_1551().method_18854()) return;
+        KineticaFx.explosion(packet.comp_2883(), packet.comp_2886());
+        CartFx.explosion(packet.comp_2883());
     }
     @Inject(method = "method_11146", at = @At("HEAD"))
     private void kineticafx$sound(class_2767 packet, CallbackInfo ci) {
