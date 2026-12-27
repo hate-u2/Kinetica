@@ -16,7 +16,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.AxeItem;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -48,7 +48,7 @@ public final class SwordPvpClient {
             return;
         }
         ItemStack stack = player.getMainHandItem();
-        boolean axe = stack.getItem() instanceof AxeItem;
+        boolean axe = stack.is(ItemTags.AXES);
         if (!axe && !SwordPvpClient.isSword(stack)) {
             return;
         }
@@ -449,7 +449,7 @@ public final class SwordPvpClient {
         }
     }
 
-    public static void renderWorld(net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext context) {
+    public static void renderWorld(WorldRenderContext context) {
         Minecraft client = Minecraft.getInstance();
         renderWorldSlashes(context, client);
         boolean bowTrailEnabled = SwordPvpState.enabled("bowEnabled") && SwordPvpState.enabled("bowTrail");
@@ -485,7 +485,7 @@ public final class SwordPvpClient {
     }
 
     private static void renderWorldSlashes(
-        net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext context,
+        WorldRenderContext context,
         Minecraft client
     ) {
         if (!SwordPvpState.isEnabled() || client.player == null || client.level == null || client.gameRenderer == null) {

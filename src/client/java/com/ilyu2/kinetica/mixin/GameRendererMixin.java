@@ -1,20 +1,25 @@
 package com.ilyu2.kinetica.mixin;
 
-import com.ilyu2.kinetica.CombatState;
-import com.ilyu2.kinetica.SwordPvpState;
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
+import com.ilyu2.kinetica.KineticaClient;
 import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.resources.Identifier;
+import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Environment(value=EnvType.CLIENT)
-@Mixin(value={GameRenderer.class})
+import java.util.List;
+
+// adds Kinetica's screen effect to the game's list
+@Mixin(GameRenderer.class)
 public abstract class GameRendererMixin {
-    @Inject(method={"getFov"}, at={@At(value="RETURN")}, cancellable=true)
-    private void kinetica$applyCombatFov(CallbackInfoReturnable<Float> callbackInfo) {
-        callbackInfo.setReturnValue(Float.valueOf(callbackInfo.getReturnValue().floatValue() + CombatState.fovOffset() + SwordPvpState.fovOffset()));
+    @Shadow @Final private List<Identifier> requestedPostEffects;
+
+    @Inject(method = "update", at = @At("TAIL"))
+    private void kinetica$screenEffect(CallbackInfo ci) {
+        Identifier effect = KineticaClient.screenEffect();
+        if (effect != null) requestedPostEffects.add(effect);
     }
 }

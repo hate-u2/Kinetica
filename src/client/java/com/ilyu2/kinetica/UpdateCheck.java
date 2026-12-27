@@ -65,7 +65,7 @@ public final class UpdateCheck {
     }
 
     private static void tick(Minecraft mc) {
-        if (shown || newer == null || mc.getOverlay() != null || !(mc.gui.screen() instanceof TitleScreen)) return;
+        if (shown || newer == null || mc.gui.overlay() != null || !(mc.gui.screen() instanceof TitleScreen)) return;
         shown = true;
         SystemToast.add(mc.gui.toastManager(), SystemToast.SystemToastId.PACK_LOAD_FAILURE,
                 Component.literal("Kinetica update available"),

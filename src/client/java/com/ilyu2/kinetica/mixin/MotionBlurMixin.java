@@ -2,7 +2,6 @@ package com.ilyu2.kinetica.mixin;
 
 import com.ilyu2.kinetica.MotionBlur;
 import com.mojang.blaze3d.resource.CrossFrameResourcePool;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.renderer.GameRenderer;
 import org.spongepowered.asm.mixin.*;
 import org.spongepowered.asm.mixin.injection.*;
@@ -14,7 +13,7 @@ public abstract class MotionBlurMixin {
     @Shadow @Final private CrossFrameResourcePool resourcePool;
 
     @Inject(method = "renderLevel", at = @At("TAIL"))
-    private void kineticafx$motionBlur(DeltaTracker tick, CallbackInfo ci) {
+    private void kineticafx$motionBlur(CallbackInfo ci) {
         MotionBlur.render(this.resourcePool);
     }
 }

@@ -6,7 +6,6 @@
     "CameraMixin",
     "GameRendererMixin",
     "ClientPacketListenerMixin",
-    "GameRendererAccess",
     "ParticleAccess",
     "SoundEngineMixin",
     "GuiMixin",

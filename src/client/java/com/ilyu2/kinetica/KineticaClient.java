@@ -2,7 +2,6 @@ package com.ilyu2.kinetica;
 
 import com.ilyu2.kinetica.CombatState;
 import com.ilyu2.kinetica.EffectsScreen;
-import com.ilyu2.kinetica.mixin.GameRendererAccess;
 import com.ilyu2.kinetica.mixin.ParticleAccess;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -25,8 +24,6 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientEntityEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
-import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
-import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 import net.fabricmc.fabric.api.event.client.player.ClientPreAttackCallback;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.minecraft.client.DeltaTracker;
@@ -113,10 +110,10 @@ implements ClientModInitializer {
         settingsKey = KeyMappingHelper.registerKeyMapping((KeyMapping)new KeyMapping("key.kinetica.settings", InputConstants.Type.KEYBOARD, InputConstants.KEY_O, category));
         swordModeKey = KeyMappingHelper.registerKeyMapping((KeyMapping)new KeyMapping("key.kinetica.sword_mode", InputConstants.Type.KEYBOARD, InputConstants.KEY_K, category));
         HudElementRegistry.addFirst((Identifier)Identifier.fromNamespaceAndPath((String)"kinetica", (String)"combat_overlay"), KineticaClient::renderHud);
-        WorldRenderEvents.BEFORE_DEBUG_RENDER.register(KineticaClient::renderCrystalWorld);
-        WorldRenderEvents.BEFORE_DEBUG_RENDER.register(SwordPvpClient::renderWorld);
-        WorldRenderEvents.BEFORE_DEBUG_RENDER.register(PlaytesterCrystalCosmetic::render);
-        WorldRenderEvents.BEFORE_DEBUG_RENDER.register(PlaytesterDragonCosmetic::render);
+        WorldRenderContext.register(KineticaClient::renderCrystalWorld);
+        WorldRenderContext.register(SwordPvpClient::renderWorld);
+        WorldRenderContext.register(PlaytesterCrystalCosmetic::render);
+        WorldRenderContext.register(PlaytesterDragonCosmetic::render);
         ClientEntityEvents.ENTITY_LOAD.register(PlaytesterCrystalCosmetic::onEntityLoad);
         ClientEntityEvents.ENTITY_UNLOAD.register(PlaytesterCrystalCosmetic::onEntityUnload);
         ClientPreAttackCallback.EVENT.register(PlaytesterCrystalCosmetic::onClientPreAttack);
@@ -796,21 +793,12 @@ implements ClientModInitializer {
                 requested = HEALTH_EFFECT;
             }
         }
-        boolean bl = ownedEffect = (active = client.gameRenderer.currentPostEffect()) != null && active.getNamespace().equals("kinetica");
-        if (active != null && !ownedEffect) {
-            return;
-        }
-        if (Objects.equals(active, requested) && (requested == null || ((GameRendererAccess)client.gameRenderer).kinetica$isPostEffectActive())) {
-            return;
-        }
-        if (requested == null) {
-            if (ownedEffect) {
-                client.gameRenderer.clearPostEffect();
-            }
-            return;
-        }
-        ((GameRendererAccess)client.gameRenderer).kinetica$setPostEffect(requested);
+        screenEffect = requested;
     }
+
+    private static Identifier screenEffect;
+
+    public static Identifier screenEffect() { return CombatState.panic ? null : screenEffect; }
 
     private static void renderCrystalWorld(WorldRenderContext context) {
         boolean renderWaves;

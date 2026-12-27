@@ -2,8 +2,8 @@ package com.ilyu2.kinetica.mixin;
 
 import com.ilyu2.kinetica.Hitboxes;
 import com.ilyu2.kinetica.KineticaClient;
+import com.ilyu2.kinetica.WorldRenderContext;
 import com.ilyu2.kinetica.MusicFx;
-import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
 import com.mojang.blaze3d.vertex.PoseStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.*;
@@ -34,7 +34,7 @@ public abstract class CrystalMusicMixin {
 
     // use a blank matrix stack when Fabric gives none, so the crystal waves still show
     @Redirect(method = "renderCrystalWorld", require = 0, remap = false, at = @At(value = "INVOKE", remap = false,
-            target = "Lnet/fabricmc/fabric/api/client/rendering/v1/world/WorldRenderContext;matrices()Lcom/mojang/blaze3d/vertex/PoseStack;"))
+            target = "Lcom/ilyu2/kinetica/WorldRenderContext;matrices()Lcom/mojang/blaze3d/vertex/PoseStack;"))
     private static PoseStack kineticafx$matrices(WorldRenderContext context) {
         PoseStack matrices = context.matrices();
         return matrices != null ? matrices : new PoseStack();

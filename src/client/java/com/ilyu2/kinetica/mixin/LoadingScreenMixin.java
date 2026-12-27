@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Environment(value=EnvType.CLIENT)
 @Mixin(value={LevelLoadingScreen.class})
 public abstract class LoadingScreenMixin {
-    @Inject(method={"render"}, at={@At(value="TAIL")})
+    @Inject(method={"extractRenderState"}, at={@At(value="TAIL")})
     private void kinetica$hideLevelLoadingDuringDeath(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick, CallbackInfo callbackInfo) {
         float blackout = KineticaClient.deathBlackout();
         if (blackout <= 0.0f) {

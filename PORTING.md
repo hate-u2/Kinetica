@@ -28,12 +28,14 @@ Also updated: `minecraft_version`, `fabric_api_version`, `mod_version`,
 - `KeyBindingHelper` -> `KeyMappingHelper`
 - 26.3 replaced GLFW with SDL, so raw key numbers became `InputConstants.KEY_*`
 
-## Step 4: still to do
-- World drawing: Fabric's `WorldRenderContext` is now `LevelRenderContext`, and
-  `consumers()` is gone. Shapes go through `submitNodeCollector().submitCustomGeometry(...)`.
-- HUD mixin: the HUD moved from `Gui` to `Hud`, and `render*` became `extract*`.
-- Other mixins: camera, field of view, night mode, post effects, name tags.
-- 3D lyrics: `Font.drawInBatch` was removed.
+## Step 4: compile errors (done, compiles)
+- World drawing goes through `WorldRenderContext.java`, which records shapes and submits them.
+- Field of view moved to `Camera`, the HUD to `Hud`, and screen effects are a list rebuilt each frame.
+- Permanent night now changes what your clock reads.
+- Hex colour boxes no longer block other characters; only valid colours are saved.
+
+## Step 5: still to do
+Launch the game and test. Nothing here has been run yet.
 
 ## Sources
 - https://github.com/neoforged/.github/tree/main/primers

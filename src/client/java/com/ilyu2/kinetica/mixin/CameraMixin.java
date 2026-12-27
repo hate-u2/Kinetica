@@ -20,7 +20,7 @@ public abstract class CameraMixin {
     @Final
     private Quaternionf rotation;
 
-    @Inject(method={"setup"}, at={@At(value="TAIL")})
+    @Inject(method={"alignWithEntity"}, at={@At(value="TAIL")})
     private void kinetica$applyRenderOnlyCameraEffects(CallbackInfo callbackInfo) {
         if (callbackInfo.isCancelled()) {
             return;

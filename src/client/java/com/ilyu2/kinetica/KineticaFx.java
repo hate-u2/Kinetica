@@ -6,8 +6,6 @@ import java.util.*;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
-import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
-import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -71,7 +69,7 @@ public final class KineticaFx implements ClientModInitializer {
         UpdateCheck.init();
         if (!CombatState.setupComplete) showEverything();
         ClientTickEvents.END_CLIENT_TICK.register(KineticaFx::tick);
-        WorldRenderEvents.BEFORE_DEBUG_RENDER.register(KineticaFx::renderWorld);
+        WorldRenderContext.register(KineticaFx::renderWorld);
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("kinetica", "supernova_overlay"), (g, t) -> renderHud(g));
     }
 

@@ -3,8 +3,6 @@ package com.ilyu2.kinetica;
 import java.util.Properties;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
-import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
-import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -31,7 +29,7 @@ public final class Hitboxes {
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             while (key.consumeClick()) { enabled = !enabled; KineticaFx.saveConfig(); }
         });
-        WorldRenderEvents.BEFORE_DEBUG_RENDER.register(Hitboxes::render);
+        WorldRenderContext.register(Hitboxes::render);
     }
 
     private static void render(WorldRenderContext ctx) {

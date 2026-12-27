@@ -6,8 +6,8 @@ import java.net.http.*;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.*;
-import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
 import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.network.chat.Component;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -200,13 +200,14 @@ public final class Lyrics {
     private static void face(PoseStack matrices, Minecraft mc, float x, float y, float z, float scale) {
         matrices.pushPose();
         matrices.translate(x, y, z);
-        matrices.mulPose(mc.gameRenderer.mainCamera().rotation());
+        matrices.rotate(mc.gameRenderer.mainCamera().rotation());
         matrices.scale(scale, -scale, scale);
     }
     private static void text(WorldRenderContext ctx, PoseStack matrices, Font font, String words, float x, float y, int argb) {
         if (words.isEmpty()) return;
-        font.drawInBatch(words, x, y, argb, true, matrices.last().pose(), ctx.consumers(),
-            Font.DisplayMode.values()[1], 0, 0xF000F0);      // 1 is see-through, so walls don't eat your lyrics
+        // see-through, so walls don't eat your lyrics
+        ctx.commandQueue().submitText(matrices, x, y, Component.literal(words).getVisualOrderText(), true,
+            Font.DisplayMode.SEE_THROUGH, 0xF000F0, argb, 0, 0);
     }
 
     static void hud(GuiGraphicsExtractor g, int w, int h) {

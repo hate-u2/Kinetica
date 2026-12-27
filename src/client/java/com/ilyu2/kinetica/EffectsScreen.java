@@ -369,7 +369,6 @@ public final class EffectsScreen extends Screen {
          EditBox box = new EditBox(this.font, x, y, w, 20, Component.literal("Hitbox colour"));
          box.setMaxLength(7);
          box.setHint(Component.literal("#FFFFFF"));
-         box.setFilter(v -> v.matches("#?[0-9a-fA-F]{0,6}"));
          box.setValue(Hitboxes.color);
          box.setTooltip(Tooltip.create(Component.literal("Type a hex colour for your hitboxes.")));
          box.setResponder(v -> {
@@ -389,7 +388,6 @@ public final class EffectsScreen extends Screen {
          EditBox box = new EditBox(this.font, x, y, w, 20, Component.literal("Trail colour"));
          box.setMaxLength(7);
          box.setHint(Component.literal("#FFFFFF"));
-         box.setFilter(v -> v.matches("#?[0-9a-fA-F]{0,6}"));
          box.setValue(MotionBlur.trail);
          box.setTooltip(Tooltip.create(Component.literal("Type a hex colour. Leave it empty for normal colours.")));
          box.setResponder(v -> {
@@ -470,7 +468,6 @@ public final class EffectsScreen extends Screen {
          EditBox box = new EditBox(this.font, x, y, w, 20, Component.literal("Lyrics colour"));
          box.setMaxLength(7);
          box.setHint(Component.literal("#C58CFF"));
-         box.setFilter(v -> v.matches("#?[0-9a-fA-F]{0,6}"));
          box.setValue(Lyrics.color);
          box.setTooltip(Tooltip.create(Component.literal("Type a hex colour for the lyrics. Rainbow effects overrides it.")));
          box.setResponder(v -> {
@@ -573,7 +570,6 @@ public final class EffectsScreen extends Screen {
          EditBox box = new EditBox(this.font, x, y, w, 20, Component.translatable("kinetica.sword_pvp.custom_color"));
          box.setMaxLength(7);
          box.setHint(Component.translatable("kinetica.sword_pvp.custom_color_hint"));
-         box.setFilter(v -> v.matches("#?[0-9a-fA-F]{0,6}"));
          box.setValue(com.ilyu2.kinetica.SwordPvpState.customColor());
          box.setTooltip(Tooltip.create(Component.translatable("kinetica.sword_pvp.custom_color_description")));
          box.setResponder(v -> {
@@ -652,7 +648,6 @@ public final class EffectsScreen extends Screen {
          EditBox box = new EditBox(this.font, x, y, w, 20, Component.literal("Particle color"));
          box.setMaxLength(7);
          box.setHint(Component.literal("Hex color, like #9BDDF5"));
-         box.setFilter(v -> v.matches("#?[0-9a-fA-F]{0,6}"));
          box.setValue(com.ilyu2.kinetica.CombatState.particleModeColor);
          box.setTooltip(Tooltip.create(Component.literal("Sets the color when using the dust particle.")));
          box.setResponder(v -> {
@@ -744,7 +739,6 @@ public final class EffectsScreen extends Screen {
          comboColor.setMaxLength(7);
          comboColor.setHint(Component.literal("Hex color (#RRGGBB)"));
          comboColor.setTooltip(Tooltip.create(Component.literal(this.descriptionFor("Combo hex color"))));
-         comboColor.setFilter(value -> value.matches("#?[0-9a-fA-F]{0,6}"));
          comboColor.setValue(com.ilyu2.kinetica.CombatState.playtesterComboHexColor);
          comboColor.setResponder(value -> {
             if (value.matches("#?[0-9a-fA-F]{6}")) {

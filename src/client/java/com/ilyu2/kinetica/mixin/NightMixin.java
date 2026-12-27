@@ -1,21 +1,18 @@
 package com.ilyu2.kinetica.mixin;
 
 import com.ilyu2.kinetica.NightMode;
-import net.minecraft.client.multiplayer.ClientLevel;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.injection.*;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-// swaps the server's time for midnight before your game saves it
-@Mixin(ClientLevel.class)
+// your clock reads midnight, the server's time doesn't change
+@Mixin(targets = "net.minecraft.client.ClientClockManager$ClientClockInstance")
 public abstract class NightMixin {
-    @ModifyVariable(method = "setTimeFromServer", at = @At("HEAD"), argsOnly = true, ordinal = 1)
-    private long kineticafx$midnight(long timeOfDay) {
-        return NightMode.enabled ? 18000 : timeOfDay;
-    }
-
-    // stops the clock so it doesn't drift between updates
-    @ModifyVariable(method = "setTimeFromServer", at = @At("HEAD"), argsOnly = true, ordinal = 0)
-    private boolean kineticafx$freeze(boolean ticking) {
-        return !NightMode.enabled && ticking;
+    @Inject(method = "totalTicks", at = @At("RETURN"), cancellable = true)
+    private void kineticafx$midnight(CallbackInfoReturnable<Long> cir) {
+        if (!NightMode.enabled) return;
+        long ticks = cir.getReturnValue();
+        cir.setReturnValue(ticks - Math.floorMod(ticks, 24000L) + 18000L);
     }
 }
