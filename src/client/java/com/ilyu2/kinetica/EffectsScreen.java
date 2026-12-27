@@ -173,8 +173,7 @@ public final class EffectsScreen extends Screen {
       for (int i = 0; i < pages.size(); i++) {
          String page = pages.get(i);
          AbstractWidget chip = this.place((x, y, unused) -> Button.builder(name.apply(page), b -> {
-            pick.accept(page);
-            this.scrollOffset = 0;
+            pick.accept(page);      // picking an option keeps your place
             this.rebuildWidgets();
          }).bounds(x, y, width, 18).build(), this.contentLeft + (i % perRow) * (width + 3), width);
          if (page.equals(selected)) this.marks.add(new Mark(chip, false));
@@ -451,7 +450,8 @@ public final class EffectsScreen extends Screen {
       if (Lyrics.threeD) {      // these only matter in 3D
          this.head("Show 3D lyrics on");
          this.chips(Lyrics.VIEWS, Component::literal, Lyrics.view, v -> { Lyrics.view = v; KineticaFx.saveConfig(); });
-         this.sliders("3D lyrics size");
+         this.sliders("3D lyrics size", "3D lyrics spread");
+         this.add((x, y, w) -> this.lyricsDistanceSlider(x, y, w));
       }
       this.head("Screen lyrics position");
       this.chips(Lyrics.PLACES, Component::literal, Lyrics.place, v -> { Lyrics.place = v; KineticaFx.saveConfig(); });
@@ -490,7 +490,7 @@ public final class EffectsScreen extends Screen {
    private void buildMace() {
       this.flag("Master toggle", com.ilyu2.kinetica.CombatState.maceModeEnabled, v -> com.ilyu2.kinetica.CombatState.maceModeEnabled = v);
       this.flush();
-      this.chips(List.of("Main", "Flight", "Raw", "Dense", "Breach"), Component::literal, this.selectedMacePage, p -> this.selectedMacePage = p);
+      this.chips(List.of("Main", "Flight", "Raw", "Dense", "Breach"), Component::literal, this.selectedMacePage, p -> { this.selectedMacePage = p; this.scrollOffset = 0; });
       switch (this.selectedMacePage) {
          case "Main" -> {
             this.head("Strength");
@@ -535,7 +535,7 @@ public final class EffectsScreen extends Screen {
    private void buildSword() {
       String page = this.selectedSwordPage;
       this.chips(com.ilyu2.kinetica.SwordPvpState.PAGES,
-         p -> Component.translatable("kinetica.sword_pvp.page." + p.toLowerCase(Locale.ROOT)), page, p -> this.selectedSwordPage = p);
+         p -> Component.translatable("kinetica.sword_pvp.page." + p.toLowerCase(Locale.ROOT)), page, p -> { this.selectedSwordPage = p; this.scrollOffset = 0; });
 
       for (com.ilyu2.kinetica.SwordPvpState.SliderSpec spec : com.ilyu2.kinetica.SwordPvpState.SLIDERS) {
          if (spec.page().equals(page)) {
@@ -811,6 +811,7 @@ public final class EffectsScreen extends Screen {
          new EffectsScreen.Setting("Cart PvP", "Cart effect size", CartFx.size, value -> CartFx.size = value, 2.0F),
          new EffectsScreen.Setting("Music", "Lyrics size", Lyrics.size, value -> Lyrics.size = value, 2.0F),
          new EffectsScreen.Setting("Music", "3D lyrics size", Lyrics.worldSize, value -> Lyrics.worldSize = value, 2.0F),
+         new EffectsScreen.Setting("Music", "3D lyrics spread", Lyrics.spread, value -> Lyrics.spread = value, 2.0F),
          new EffectsScreen.Setting("Music", "Music intensity", MusicFx.intensity, value -> MusicFx.intensity = value, 2.0F),
          new EffectsScreen.Setting("Music", "Beat sensitivity", MusicFx.sensitivity, value -> MusicFx.sensitivity = value, 2.0F),
          new EffectsScreen.Setting("Totem & Wind", "Totem wing size", KineticaFx.novaSize, value -> KineticaFx.novaSize = value, 2.0F),
@@ -1101,6 +1102,24 @@ public final class EffectsScreen extends Screen {
       };
    }
 
+   private AbstractSliderButton lyricsDistanceSlider(int x, int y, int width) {
+      float range = Lyrics.FARTHEST - Lyrics.NEAREST;
+      return new AbstractSliderButton(x, y, width, 20, Component.empty(), (Lyrics.distance - Lyrics.NEAREST) / range) {
+         {
+            this.updateMessage();
+            this.setTooltip(Tooltip.create(Component.literal("How far away the lines land. Farther looks smaller.")));
+         }
+
+         protected void updateMessage() {
+            this.setMessage(Component.literal("3D lyrics distance  " + Math.round(Lyrics.NEAREST + (float)this.value * range) + " blocks"));
+         }
+
+         protected void applyValue() {
+            Lyrics.distance = Math.round(Lyrics.NEAREST + (float)this.value * range);
+         }
+      };
+   }
+
    private void updateParticleResults(
       String query, List<Button> buttons, String[] resultIds, int requestedPage, Button previousButton, Button nextButton
    ) {
@@ -1337,6 +1356,7 @@ public final class EffectsScreen extends Screen {
          case "Show next line" -> "Shows the coming line underneath.";
          case "Lyrics size" -> "How big the words are on your screen.";
          case "3D lyrics size" -> "How big the words are in the world.";
+         case "3D lyrics spread" -> "How far to the sides the lines land. 0% is dead center. Long lines shrink past 100%.";
          case "Music intensity" -> "Sets how strong the music effects are.";
          case "Beat sensitivity" -> "Higher picks up softer beats.";
          case "Master toggle" -> "Turns all Mace and Lunge feedback on or off.";

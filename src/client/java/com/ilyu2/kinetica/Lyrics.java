@@ -23,7 +23,9 @@ public final class Lyrics {
     static final List<String> PLACES = List.of("Bottom", "Top", "Left");
     static final List<String> TIMING = List.of("-1s", "-0.5s", "On time", "+0.5s", "+1s");
     static String place = "Bottom", timing = "On time", color = "#C58CFF";
-    static float size = 1, worldSize = 1;
+    static float size = 1, worldSize = 1, spread = 1;
+    static final float NEAREST = 3, FARTHEST = 24;
+    static float distance = 6;      // blocks
     static final List<String> VIEWS = List.of("World", "Both");
     static String view = "World";
     static boolean threeD;
@@ -34,7 +36,8 @@ public final class Lyrics {
     private static final class Spot {
         final long at; final String text;
         double x, y, z; long born, ended;      // ended is 0 while it's being sung
-        double ahead, right, high;             // its spot in your view while it's locked
+        int side;                              // -1 left, 1 right
+        float far;                             // the distance it was hung at
         Spot(long at, String text) { this.at = at; this.text = text; }
     }
 
@@ -112,10 +115,7 @@ public final class Lyrics {
 
     // picks a spot a little ahead of you, up and to one side
     private static void place(Spot spot) {
-        double turn = Math.toRadians(placedCount++ % 2 == 0 ? -18 : 18);      // left, right, so they don't stack
-        spot.ahead = Math.cos(turn) * 6;
-        spot.right = Math.sin(turn) * 6;
-        spot.high = turn < 0 ? 0.7 : 1.3;      // above eye height
+        spot.side = placedCount++ % 2 == 0 ? -1 : 1;      // left, right, so they don't stack
         spot.born = System.nanoTime();
     }
 
@@ -123,9 +123,14 @@ public final class Lyrics {
     private static void lock(Spot spot, Minecraft mc, Vec3 cam) {
         Camera eye = mc.gameRenderer.getMainCamera();
         Vector3fc front = eye.forwardVector(), up = eye.upVector(), left = eye.leftVector();
-        spot.x = cam.x + front.x() * spot.ahead + up.x() * spot.high - left.x() * spot.right;
-        spot.y = cam.y + front.y() * spot.ahead + up.y() * spot.high - left.y() * spot.right;
-        spot.z = cam.z + front.z() * spot.ahead + up.z() * spot.high - left.z() * spot.right;
+        // read every frame, so the sliders change the current line right away
+        spot.far = distance;
+        double turn = Math.toRadians(18 * spread) * spot.side;
+        double ahead = Math.cos(turn) * distance, right = Math.sin(turn) * distance;
+        double high = (spot.side < 0 ? 0.7 : 1.3) * (1 + spread) / 2 * distance / 6;      // above eye height
+        spot.x = cam.x + front.x() * ahead + up.x() * high - left.x() * right;
+        spot.y = cam.y + front.y() * ahead + up.y() * high - left.y() * right;
+        spot.z = cam.z + front.z() * ahead + up.z() * high - left.z() * right;
     }
 
     // every line gets its own spot in the world and stays there
@@ -190,12 +195,12 @@ public final class Lyrics {
             matrices.popPose();
         }
     }
-    // grows with distance, so it reads the same near or far
+    // full size from where it was hung, grows if you walk away so you can still read it
     private static float scale(Spot o, Font font, float x, float y, float z) {
         float away = (float) Math.sqrt(x * x + y * y + z * z);
-        float base = Math.min(0.016f + 0.044f * worldSize, 10f * Math.max(1, worldSize) / Math.max(1, font.width(o.text)));
+        float base = Math.min(0.016f + 0.044f * worldSize, 10f * Math.max(1, worldSize) / Math.max(1, spread) / Math.max(1, font.width(o.text)));
         float pop = Math.min(1, 0.6f + (System.nanoTime() - o.born) / 3.0e8f);
-        return base * KineticaFx.clamp(away / 6, 0.4f, 8) * pop;
+        return base * KineticaFx.clamp(away / o.far, 0.4f, 8) * pop;
     }
     private static void face(PoseStack matrices, Minecraft mc, float x, float y, float z, float scale) {
         matrices.pushPose();
@@ -265,6 +270,9 @@ public final class Lyrics {
         color = saved.isEmpty() ? "#C58CFF" : saved;
         size = KineticaFx.clamp(KineticaFx.num(p, "lyricsSize"), 0, 2);
         worldSize = KineticaFx.clamp(KineticaFx.num(p, "lyricsWorldSize"), 0, 2);
+        spread = KineticaFx.clamp(KineticaFx.num(p, "lyricsSpread"), 0, 2);
+        try { distance = KineticaFx.clamp(Float.parseFloat(p.getProperty("lyricsDistance", "6").trim()), NEAREST, FARTHEST); }
+        catch (NumberFormatException e) { distance = 6; }
         saved = p.getProperty("lyricsView", "");
         view = VIEWS.contains(saved) ? saved : "World";
         threeD = p.containsKey("lyrics3d") ? Boolean.parseBoolean(p.getProperty("lyrics3d")) : VIEWS.contains(saved);
@@ -274,5 +282,6 @@ public final class Lyrics {
         p.setProperty("lyricsPlace", place); p.setProperty("lyricsTiming", timing);
         p.setProperty("lyricsColor", color); p.setProperty("lyricsSize", "" + size);
         p.setProperty("lyricsView", view); p.setProperty("lyrics3d", "" + threeD); p.setProperty("lyricsWorldSize", "" + worldSize);
+        p.setProperty("lyricsSpread", "" + spread); p.setProperty("lyricsDistance", "" + distance);
     }
 }
