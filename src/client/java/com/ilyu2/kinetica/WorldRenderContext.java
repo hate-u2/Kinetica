@@ -6,6 +6,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.LevelRenderState;
 
 import java.util.ArrayList;
@@ -18,6 +19,8 @@ import java.util.function.Consumer;
 public final class WorldRenderContext {
     private final LevelRenderContext context;
     private final Map<RenderType, Recorder> shapes = new LinkedHashMap<>();
+
+    boolean plain;      // true keeps the normal pipeline, so dark colours stay visible
 
     private WorldRenderContext(LevelRenderContext context) { this.context = context; }
 
@@ -37,9 +40,17 @@ public final class WorldRenderContext {
     private void flush() {
         shapes.forEach((type, recorder) -> {
             if (recorder.points.isEmpty()) return;
+            // with a shader pack on, draw effects as lightning so the pack treats them as glowing
+            boolean glow = !plain && type == RenderTypes.debugQuads() && IrisCompat.shadersOn();
             // points are already transformed, so they're submitted with an identity pose
-            commandQueue().submitCustomGeometry(new PoseStack(), type, (pose, out) -> {
+            commandQueue().submitCustomGeometry(new PoseStack(), glow ? RenderTypes.lightning() : type, (pose, out) -> {
                 for (Point p : recorder.points) out.addVertex(p.x, p.y, p.z).setColor(p.color);
+                if (!glow) return;
+                // lightning only shows one side of a quad, so add the back side too
+                for (int i = recorder.points.size() - 1; i >= 0; i--) {
+                    Point p = recorder.points.get(i);
+                    out.addVertex(p.x, p.y, p.z).setColor(p.color);
+                }
             });
         });
     }

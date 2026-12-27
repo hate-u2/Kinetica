@@ -39,6 +39,7 @@ public final class Hitboxes {
         Vec3 cam = mc.gameRenderer.mainCamera().position();
         PoseStack matrices = ctx.matrices() != null ? ctx.matrices() : new PoseStack();
         PoseStack.Pose entry = matrices.last();
+        ctx.plain = true;
         VertexConsumer buf = ctx.consumers().getBuffer(RenderTypes.debugQuads());
         float delta = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
 
