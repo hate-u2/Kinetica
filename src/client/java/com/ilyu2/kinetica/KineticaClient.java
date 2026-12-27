@@ -107,6 +107,7 @@ implements ClientModInitializer {
 
     public void onInitializeClient() {
         KineticaSounds.register();
+        IrisCompat.init();
         CombatState.load();
         KeyMapping.Category category = KeyMapping.Category.register((Identifier)Identifier.fromNamespaceAndPath((String)"kinetica", (String)"main"));
         panicKey = KeyBindingHelper.registerKeyBinding((KeyMapping)new KeyMapping("key.kinetica.panic", InputConstants.Type.KEYSYM, 80, category));
