@@ -9,7 +9,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -320,7 +320,7 @@ public final class SwordPvpClient {
             : player.getOffhandItem().is(Items.CROSSBOW) ? player.getOffhandItem() : ItemStack.EMPTY;
     }
 
-    public static void renderHud(GuiGraphics graphics, int width, int height) {
+    public static void renderHud(GuiGraphicsExtractor graphics, int width, int height) {
         if (!SwordPvpState.isEnabled()) {
             return;
         }
@@ -361,7 +361,7 @@ public final class SwordPvpClient {
             }
         }
         if (SwordPvpState.enabled("comboEnabled") && SwordPvpState.comboCount() > 1) {
-            graphics.drawCenteredString(Minecraft.getInstance().font, "COMBO " + SwordPvpState.comboCount(),
+            graphics.centeredText(Minecraft.getInstance().font, "COMBO " + SwordPvpState.comboCount(),
                 width / 2, height / 2 + 26, 0xFFFFE6A3);
         }
         float drawProgress = SwordPvpState.bowDrawProgress();
@@ -462,7 +462,7 @@ public final class SwordPvpClient {
         if (matrices == null || context.consumers() == null) {
             return;
         }
-        Vec3 camera = client.gameRenderer.getMainCamera().position();
+        Vec3 camera = client.gameRenderer.mainCamera().position();
         PoseStack.Pose pose = matrices.last();
         var matrix = pose.pose();
         VertexConsumer vertices = context.consumers().getBuffer(RenderTypes.debugQuads());
@@ -497,7 +497,7 @@ public final class SwordPvpClient {
         }
         boolean particleMode = CombatState.particleModeEnabled;
         String particleStyle = SwordPvpState.particleSlashStyle();
-        Vec3 camera = client.gameRenderer.getMainCamera().position();
+        Vec3 camera = client.gameRenderer.mainCamera().position();
         PoseStack.Pose pose = matrices.last();
         var matrix = pose.pose();
         VertexConsumer vertices = context.consumers().getBuffer(RenderTypes.debugQuads());

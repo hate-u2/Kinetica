@@ -13,7 +13,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.core.Holder;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
@@ -293,8 +293,8 @@ public final class KineticaFx implements ClientModInitializer {
         Minecraft mc = Minecraft.getInstance();
         boolean sword = SwordFx.hasEffects(), carts = CartFx.hasEffects(), words = Lyrics.inWorld();
         if ((ACTIVE.isEmpty() && !sword && !carts && !words && !MusicFx.ringActive()) || CombatState.visualStrength() <= 0 || mc.player == null) return;
-        Vec3 cam = mc.gameRenderer.getMainCamera().position();
-        Vector3fc left = mc.gameRenderer.getMainCamera().leftVector();
+        Vec3 cam = mc.gameRenderer.mainCamera().position();
+        Vector3fc left = mc.gameRenderer.mainCamera().leftVector();
         if (ctx.consumers() == null) return;
         // Fabric sometimes gives no matrix stack here, a blank one works fine
         PoseStack matrices = ctx.matrices() != null ? ctx.matrices() : new PoseStack();
@@ -411,7 +411,7 @@ public final class KineticaFx implements ClientModInitializer {
         return (pop + wind + MusicFx.fov()) * CombatState.settingsCamera * CombatState.performanceScale();
     }
 
-    static void renderHud(GuiGraphics ctx) {
+    static void renderHud(GuiGraphicsExtractor ctx) {
         Minecraft mc = Minecraft.getInstance();
         if (CombatState.panic || mc.player == null) return;
         MusicFx.hud(ctx, ctx.guiWidth(), ctx.guiHeight());
@@ -423,7 +423,7 @@ public final class KineticaFx implements ClientModInitializer {
         if (windEffect) arrows(ctx, w, h, pulse(windAt) * windPower * strength * windLines);
     }
     // enemy pop: gold corners around your crosshair
-    static void corners(GuiGraphics ctx, int w, int h, float pulse) {
+    static void corners(GuiGraphicsExtractor ctx, int w, int h, float pulse) {
         if (pulse <= 0.035f) return;
         int color = (int) clamp(pulse * 235, 0, 235) << 24 | 0xFFD452;
         int d = 14 + (int) (pulse * pulse * Math.min(w, h) * 0.12f), len = 8;
@@ -436,7 +436,7 @@ public final class KineticaFx implements ClientModInitializer {
         }
     }
     // wind launch: little arrows float past your crosshair
-    static void arrows(GuiGraphics ctx, int w, int h, float pulse) {
+    static void arrows(GuiGraphicsExtractor ctx, int w, int h, float pulse) {
         if (pulse <= 0.035f) return;
         int rise = (int) ((1 - Math.min(1, pulse)) * h * 0.16f);
         for (int i = 0; i < 3; i++) {

@@ -23,7 +23,7 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientEntityEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
@@ -33,7 +33,7 @@ import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.particle.Particle;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.DeathScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
@@ -109,9 +109,9 @@ implements ClientModInitializer {
         KineticaSounds.register();
         CombatState.load();
         KeyMapping.Category category = KeyMapping.Category.register((Identifier)Identifier.fromNamespaceAndPath((String)"kinetica", (String)"main"));
-        panicKey = KeyBindingHelper.registerKeyBinding((KeyMapping)new KeyMapping("key.kinetica.panic", InputConstants.Type.KEYSYM, 80, category));
-        settingsKey = KeyBindingHelper.registerKeyBinding((KeyMapping)new KeyMapping("key.kinetica.settings", InputConstants.Type.KEYSYM, 79, category));
-        swordModeKey = KeyBindingHelper.registerKeyBinding((KeyMapping)new KeyMapping("key.kinetica.sword_mode", InputConstants.Type.KEYSYM, 75, category));
+        panicKey = KeyMappingHelper.registerKeyMapping((KeyMapping)new KeyMapping("key.kinetica.panic", InputConstants.Type.KEYBOARD, InputConstants.KEY_P, category));
+        settingsKey = KeyMappingHelper.registerKeyMapping((KeyMapping)new KeyMapping("key.kinetica.settings", InputConstants.Type.KEYBOARD, InputConstants.KEY_O, category));
+        swordModeKey = KeyMappingHelper.registerKeyMapping((KeyMapping)new KeyMapping("key.kinetica.sword_mode", InputConstants.Type.KEYBOARD, InputConstants.KEY_K, category));
         HudElementRegistry.addFirst((Identifier)Identifier.fromNamespaceAndPath((String)"kinetica", (String)"combat_overlay"), KineticaClient::renderHud);
         WorldRenderEvents.BEFORE_DEBUG_RENDER.register(KineticaClient::renderCrystalWorld);
         WorldRenderEvents.BEFORE_DEBUG_RENDER.register(SwordPvpClient::renderWorld);
@@ -227,8 +227,8 @@ implements ClientModInitializer {
             KineticaClient.updatePostEffect(client);
             return;
         }
-        if (!CombatState.setupComplete && client.screen == null) {
-            client.setScreen(new SetupScreen(null));
+        if (!CombatState.setupComplete && client.gui.screen() == null) {
+            client.gui.setScreen(new SetupScreen(null));
         }
         var heldMace = client.player.getMainHandItem().is(Items.MACE)
             ? client.player.getMainHandItem()
@@ -246,7 +246,7 @@ implements ClientModInitializer {
             CombatState.panic = !CombatState.panic;
         }
         while (settingsKey.consumeClick()) {
-            client.setScreen((Screen)new EffectsScreen(client.screen));
+            client.gui.setScreen((Screen)new EffectsScreen(client.gui.screen()));
         }
         while (swordModeKey.consumeClick()) {
             SwordPvpState.setEnabled("enabled", !SwordPvpState.enabled("enabled"));
@@ -826,7 +826,7 @@ implements ClientModInitializer {
         if (matrices == null || context.consumers() == null) {
             return;
         }
-        Vec3 camera = client.gameRenderer.getMainCamera().position();
+        Vec3 camera = client.gameRenderer.mainCamera().position();
         PoseStack.Pose pose = matrices.last();
         Matrix4f matrix = pose.pose();
         VertexConsumer vertices = context.consumers().getBuffer(RenderTypes.debugQuads());
@@ -851,8 +851,8 @@ implements ClientModInitializer {
         }
         if (renderWaves) {
             long now = System.nanoTime();
-            Vector3fc cameraLeft = client.gameRenderer.getMainCamera().leftVector();
-            Vector3fc cameraUp = client.gameRenderer.getMainCamera().upVector();
+            Vector3fc cameraLeft = client.gameRenderer.mainCamera().leftVector();
+            Vector3fc cameraUp = client.gameRenderer.mainCamera().upVector();
             for (ExplosionWave wave : EXPLOSION_WAVES) {
                 float progress = Mth.clamp((float)(1.0f - (float)(wave.expiresAt - now) / 5.0E8f), (float)0.0f, (float)1.0f);
                 float eased = progress * progress * (3.0f - 2.0f * progress);
@@ -999,7 +999,7 @@ implements ClientModInitializer {
         KineticaClient.drawWorldLine(vertices, matrix, pose, x1, y1, z1, x2, y2, z2, 255, 166, 76, alpha, 1.0f);
     }
 
-    private static void renderHud(GuiGraphics graphics, DeltaTracker tickCounter) {
+    private static void renderHud(GuiGraphicsExtractor graphics, DeltaTracker tickCounter) {
         Minecraft client = Minecraft.getInstance();
         if (client.player == null) {
             return;
@@ -1007,7 +1007,7 @@ implements ClientModInitializer {
         int width = client.getWindow().getGuiScaledWidth();
         int height = client.getWindow().getGuiScaledHeight();
         float blackout = CombatState.deathBlackout();
-        if (blackout > 0.0f && !(client.screen instanceof DeathScreen)) {
+        if (blackout > 0.0f && !(client.gui.screen() instanceof DeathScreen)) {
             graphics.fill(0, 0, width, height, Mth.clamp((int)((int)(blackout * 255.0f)), (int)0, (int)255) << 24);
         }
         if (CombatState.panic) {
@@ -1049,7 +1049,7 @@ implements ClientModInitializer {
         }
     }
 
-    private static void renderSpearCharge(GuiGraphics graphics, int width, int height) {
+    private static void renderSpearCharge(GuiGraphicsExtractor graphics, int width, int height) {
         float progress = CombatState.spearCharge * CombatState.settingsMaceSpear;
         if (!CombatState.maceModeEnabled || !CombatState.settingsMaceSpearEffects || progress < 0.025f) {
             return;
@@ -1061,7 +1061,7 @@ implements ClientModInitializer {
         graphics.fill(left, top, left + Math.round(barWidth * Mth.clamp(progress, 0.0f, 1.0f)), top + 3, 0xEE75E8FF);
     }
 
-    private static void renderMaceImpact(GuiGraphics graphics, int width, int height) {
+    private static void renderMaceImpact(GuiGraphicsExtractor graphics, int width, int height) {
         float pulse = Math.max(
             Math.max(CombatState.macePulse * CombatState.maceVisualStrength, CombatState.spearPulse),
             CombatState.lungePulse
@@ -1140,7 +1140,7 @@ implements ClientModInitializer {
         }
     }
 
-    private static void renderShockwave(GuiGraphics graphics, int width, int height, float strength, float partialTick) {
+    private static void renderShockwave(GuiGraphicsExtractor graphics, int width, int height, float strength, float partialTick) {
         float pulse = CombatState.blastPulse * strength;
         if (pulse <= 0.03f) {
             return;
@@ -1150,7 +1150,7 @@ implements ClientModInitializer {
         KineticaClient.renderPulseRing(graphics, width, height, pulse * 0.72f, -40079, 0.63f - interpolated * 0.08f);
     }
 
-    private static void renderPulseRing(GuiGraphics graphics, int width, int height, float pulse, int rgb, float radiusScale) {
+    private static void renderPulseRing(GuiGraphicsExtractor graphics, int width, int height, float pulse, int rgb, float radiusScale) {
         if (pulse <= 0.035f) {
             return;
         }
@@ -1169,7 +1169,7 @@ implements ClientModInitializer {
         }
     }
 
-    private static void renderHitMarker(GuiGraphics graphics, int width, int height, float strength) {
+    private static void renderHitMarker(GuiGraphicsExtractor graphics, int width, int height, float strength) {
         int alpha = Mth.clamp((int)((int)(Math.max(CombatState.dealtPulse, CombatState.takenPulse) * 230.0f * strength)), (int)0, (int)230);
         if (alpha <= 2) {
             return;
@@ -1183,7 +1183,7 @@ implements ClientModInitializer {
         graphics.fill(centerX - 1, centerY + 3, centerX + 1, centerY + 7, color);
     }
 
-    private static void renderDamageDirection(GuiGraphics graphics, int width, int height, float strength) {
+    private static void renderDamageDirection(GuiGraphicsExtractor graphics, int width, int height, float strength) {
         int alpha = Mth.clamp((int)((int)(CombatState.takenPulse * 190.0f * strength)), (int)0, (int)190);
         if (alpha <= 2) {
             return;
@@ -1200,7 +1200,7 @@ implements ClientModInitializer {
         }
     }
 
-    private static void renderCrystalIndicators(GuiGraphics graphics, Minecraft client, int width, int height) {
+    private static void renderCrystalIndicators(GuiGraphicsExtractor graphics, Minecraft client, int width, int height) {
         if (CombatState.settingsTelegraph <= 0.0f) {
             return;
         }
@@ -1220,7 +1220,7 @@ implements ClientModInitializer {
         }
     }
 
-    private static void renderMeter(GuiGraphics graphics, int width, int height) {
+    private static void renderMeter(GuiGraphicsExtractor graphics, int width, int height) {
         int barWidth = 62;
         int x = width / 2 - barWidth / 2;
         int y = height / 2 + 18;

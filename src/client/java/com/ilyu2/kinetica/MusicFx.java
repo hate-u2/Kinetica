@@ -5,7 +5,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.util.*;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3fc;
 
@@ -219,7 +219,7 @@ public final class MusicFx {
             if (BURSTS.size() >= 8) BURSTS.remove(0);
             BURSTS.add(new Burst(shape, me.x, me.y, me.z, System.nanoTime()));
         }
-        Vector3fc side = Minecraft.getInstance().gameRenderer.getMainCamera().leftVector();
+        Vector3fc side = Minecraft.getInstance().gameRenderer.mainCamera().leftVector();
         for (Burst b : BURSTS) {
             float t = Math.min(1, (System.nanoTime() - b.born()) / 5.0e8f);
             float x = (float) (b.x() - cam.x), y = (float) (b.y() - cam.y), z = (float) (b.z() - cam.z);
@@ -240,7 +240,7 @@ public final class MusicFx {
         }
     }
 
-    static void hud(GuiGraphics g, int w, int h) {
+    static void hud(GuiGraphicsExtractor g, int w, int h) {
         if (!live()) return;
         Lyrics.hud(g, w, h);
         Minecraft mc = Minecraft.getInstance();
@@ -254,7 +254,7 @@ public final class MusicFx {
             }
         }
         String s = song;
-        if (title && !s.isEmpty()) g.drawCenteredString(mc.font, "\u266b " + shorten(s), w / 2, 4, 0xFF000000 | color);
+        if (title && !s.isEmpty()) g.centeredText(mc.font, "\u266b " + shorten(s), w / 2, 4, 0xFF000000 | color);
         if (bars && energy > 0) {
             int left = w / 2 - HISTORY.length * 2;
             for (int i = 0; i < HISTORY.length; i++) {

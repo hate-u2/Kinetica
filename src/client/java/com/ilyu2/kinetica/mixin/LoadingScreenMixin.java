@@ -3,7 +3,7 @@ package com.ilyu2.kinetica.mixin;
 import com.ilyu2.kinetica.KineticaClient;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.LevelLoadingScreen;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(value={LevelLoadingScreen.class})
 public abstract class LoadingScreenMixin {
     @Inject(method={"render"}, at={@At(value="TAIL")})
-    private void kinetica$hideLevelLoadingDuringDeath(GuiGraphics graphics, int mouseX, int mouseY, float partialTick, CallbackInfo callbackInfo) {
+    private void kinetica$hideLevelLoadingDuringDeath(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick, CallbackInfo callbackInfo) {
         float blackout = KineticaClient.deathBlackout();
         if (blackout <= 0.0f) {
             return;

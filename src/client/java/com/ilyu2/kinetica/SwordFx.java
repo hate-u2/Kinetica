@@ -1,7 +1,7 @@
 package com.ilyu2.kinetica;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 import java.util.ArrayList;
@@ -174,7 +174,7 @@ public final class SwordFx {
     // Sword PvP screen
     // bow and crossbow effects on your screen
 
-    static void hud(GuiGraphics g, int w, int h) {
+    static void hud(GuiGraphicsExtractor g, int w, int h) {
         if (!on()) return;
         int cx = w / 2, cy = h / 2;
         float draw = SwordPvpState.bowDrawProgress();

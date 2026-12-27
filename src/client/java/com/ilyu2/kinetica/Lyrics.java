@@ -11,7 +11,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3fc;
@@ -121,7 +121,7 @@ public final class Lyrics {
 
     // holds the line in the same place in your view, no matter how you move or look
     private static void lock(Spot spot, Minecraft mc, Vec3 cam) {
-        Camera eye = mc.gameRenderer.getMainCamera();
+        Camera eye = mc.gameRenderer.mainCamera();
         Vector3fc front = eye.forwardVector(), up = eye.upVector(), left = eye.leftVector();
         spot.x = cam.x + front.x() * spot.ahead + up.x() * spot.high - left.x() * spot.right;
         spot.y = cam.y + front.y() * spot.ahead + up.y() * spot.high - left.y() * spot.right;
@@ -151,7 +151,7 @@ public final class Lyrics {
         Font font = mc.font;
         float beat = MusicFx.beat() * Math.min(1.5f, MusicFx.intensity);
         int main = MusicFx.tint(Integer.parseInt(color.substring(1), 16));
-        Vector3fc side = mc.gameRenderer.getMainCamera().leftVector(), up = mc.gameRenderer.getMainCamera().upVector();
+        Vector3fc side = mc.gameRenderer.mainCamera().leftVector(), up = mc.gameRenderer.mainCamera().upVector();
 
         // glowing lines first, text has to be drawn after them
         for (Spot o : SPOTS) {
@@ -200,7 +200,7 @@ public final class Lyrics {
     private static void face(PoseStack matrices, Minecraft mc, float x, float y, float z, float scale) {
         matrices.pushPose();
         matrices.translate(x, y, z);
-        matrices.mulPose(mc.gameRenderer.getMainCamera().rotation());
+        matrices.mulPose(mc.gameRenderer.mainCamera().rotation());
         matrices.scale(scale, -scale, scale);
     }
     private static void text(WorldRenderContext ctx, PoseStack matrices, Font font, String words, float x, float y, int argb) {
@@ -209,7 +209,7 @@ public final class Lyrics {
             Font.DisplayMode.values()[1], 0, 0xF000F0);      // 1 is see-through, so walls don't eat your lyrics
     }
 
-    static void hud(GuiGraphics g, int w, int h) {
+    static void hud(GuiGraphicsExtractor g, int w, int h) {
         Now now = current();
         if (now == null || (threeD && view.equals("World"))) return;
         Font font = Minecraft.getInstance().font;
@@ -225,10 +225,10 @@ public final class Lyrics {
         g.pose().translate(x, y);
         g.pose().scale(scale, scale);
         int left = -wide / 2;
-        g.drawCenteredString(font, now.text(), 0, 0, 0x90FFFFFF);      // waiting to be sung
+        g.centeredText(font, now.text(), 0, 0, 0x90FFFFFF);      // waiting to be sung
         int edge = left + Math.round(wide * now.sung());
         g.enableScissor(left - 1, -2, edge, 11);
-        g.drawCenteredString(font, now.text(), 0, 0, 0xFF000000 | main);
+        g.centeredText(font, now.text(), 0, 0, 0xFF000000 | main);
         g.disableScissor();
         {      // arrowheads on both sides kick out on the beat
             int out = wide / 2 + 7 + Math.round(3 * beat);
@@ -249,7 +249,7 @@ public final class Lyrics {
             g.pose().pushMatrix();
             g.pose().translate(nx, y + 15 * scale);
             g.pose().scale(small, small);
-            g.drawCenteredString(font, now.next(), 0, 0, 0x80000000 | main);
+            g.centeredText(font, now.next(), 0, 0, 0x80000000 | main);
             g.pose().popMatrix();
         }
     }

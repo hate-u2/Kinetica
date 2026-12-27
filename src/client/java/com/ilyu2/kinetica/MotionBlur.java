@@ -32,7 +32,7 @@ public final class MotionBlur {
         send(mc);
         PostChain effect = mc.getShaderManager().getPostChain(
             Identifier.fromNamespaceAndPath("kinetica", "motion_blur"), Set.of(PostChain.MAIN_TARGET_ID));
-        if (effect != null) effect.process(mc.getMainRenderTarget(), pool);
+        if (effect != null) effect.process(mc.gameRenderer.mainRenderTarget(), pool);
     }
 
     // works out this frame's blur and writes it into the tiny picture

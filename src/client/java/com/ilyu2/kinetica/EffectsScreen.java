@@ -1,5 +1,6 @@
 package com.ilyu2.kinetica;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.List;
@@ -10,7 +11,7 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.util.Mth;
@@ -251,10 +252,10 @@ public final class EffectsScreen extends Screen {
       this.full((x, y, w) -> Button.builder(Component.literal("Run setup wizard"), button -> {
          com.ilyu2.kinetica.CombatState.save();
          KineticaFx.saveConfig();
-         this.minecraft.setScreen(new SetupScreen(this));
+         this.minecraft.gui.setScreen(new SetupScreen(this));
       }).bounds(x, y, w, 20).build());
       this.full((x, y, w) -> Button.builder(Component.literal("\u00a7cReset all settings"),
-         button -> this.minecraft.setScreen(new ResetScreen(this))).bounds(x, y, w, 20).build());
+         button -> this.minecraft.gui.setScreen(new ResetScreen(this))).bounds(x, y, w, 20).build());
    }
 
    // Advanced mode
@@ -788,13 +789,13 @@ public final class EffectsScreen extends Screen {
 
    public boolean keyPressed(KeyEvent event) {
       if (this.maxScroll > 0) {
-         if (event.key() == 266) {
+         if (event.key() == InputConstants.KEY_PAGEUP) {
             this.scrollOffset = Mth.clamp(this.scrollOffset - (this.scrollBottom - this.scrollTop), 0, this.maxScroll);
             this.updateScrollPositions();
             return true;
          }
 
-         if (event.key() == 267) {
+         if (event.key() == InputConstants.KEY_PAGEDOWN) {
             this.scrollOffset = Mth.clamp(this.scrollOffset + (this.scrollBottom - this.scrollTop), 0, this.maxScroll);
             this.updateScrollPositions();
             return true;
@@ -1021,22 +1022,22 @@ public final class EffectsScreen extends Screen {
       );
    }
 
-   public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+   public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
       int w = this.width, h = this.height;
       graphics.fill(0, 0, w, h, 0xE00B0B12);
       graphics.fill(this.contentLeft - 6, this.scrollTop - 2, this.contentLeft + this.contentWidth + 6, this.scrollBottom + 2, 0x66181826);
       graphics.fill(0, 41, w, 42, 0x608C7BFF);
       graphics.fill(0, h - 31, w, h - 30, 0x608C7BFF);
-      graphics.drawCenteredString(this.font, this.title, w / 2, 7, 0xFFF3EEFF);
+      graphics.centeredText(this.font, this.title, w / 2, 7, 0xFFF3EEFF);
       for (Heading heading : this.headings) {
          int y = heading.y() - this.scrollOffset;
          if (y >= this.scrollTop && y + 10 <= this.scrollBottom) {
-            graphics.drawCenteredString(this.font, heading.text(), heading.x(), y + 2, 0xFFB7ABFF);
+            graphics.centeredText(this.font, heading.text(), heading.x(), y + 2, 0xFFB7ABFF);
          }
       }
       if (this.musicStatus != null) this.musicStatus.setMessage(Component.literal(MusicFx.statusText()));
       if (this.lyricsStatus != null) this.lyricsStatus.setMessage(Component.literal(Lyrics.statusText()));
-      super.render(graphics, mouseX, mouseY, partialTick);
+      super.extractRenderState(graphics, mouseX, mouseY, partialTick);
       // little squares that show each colour
       for (Swatch swatch : this.swatches) {
          AbstractWidget on = swatch.widget();
@@ -1066,13 +1067,13 @@ public final class EffectsScreen extends Screen {
    private void closeForPreview() {
       com.ilyu2.kinetica.CombatState.save();
       KineticaFx.saveConfig();
-      this.minecraft.setScreen(null);
+      this.minecraft.gui.setScreen(null);
    }
 
    public void onClose() {
       KineticaFx.saveConfig();
       com.ilyu2.kinetica.CombatState.save();
-      this.minecraft.setScreen(this.parent);
+      this.minecraft.gui.setScreen(this.parent);
    }
 
    public boolean isPauseScreen() {

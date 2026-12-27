@@ -126,7 +126,7 @@ public final class CartFx {
         float strength = Math.min(1, CombatState.visualStrength());
         float s = KineticaFx.clamp(size, 0.25f, 2);
         float beat = Math.min(1, MusicFx.beat() * MusicFx.intensity);
-        Camera camera = Minecraft.getInstance().gameRenderer.getMainCamera();
+        Camera camera = Minecraft.getInstance().gameRenderer.mainCamera();
         Vector3fc left = camera.leftVector(), up = camera.upVector();
         for (Blast b : BLASTS) {
             float x = (float) (b.pos.x - cam.x), y = (float) (b.pos.y - cam.y);

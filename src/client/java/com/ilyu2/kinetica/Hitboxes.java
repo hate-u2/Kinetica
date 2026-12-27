@@ -2,7 +2,7 @@ package com.ilyu2.kinetica;
 
 import java.util.Properties;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 import com.mojang.blaze3d.platform.InputConstants;
@@ -25,8 +25,8 @@ public final class Hitboxes {
     private static KeyMapping key;
 
     static void init() {
-        key = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.kinetica.hitboxes",
-            InputConstants.Type.KEYSYM, 72 /* H */,
+        key = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.kinetica.hitboxes",
+            InputConstants.Type.KEYBOARD, InputConstants.KEY_H,
             new KeyMapping.Category(Identifier.fromNamespaceAndPath("kinetica", "main"))));
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             while (key.consumeClick()) { enabled = !enabled; KineticaFx.saveConfig(); }
@@ -38,7 +38,7 @@ public final class Hitboxes {
         Minecraft mc = Minecraft.getInstance();
         // servers that hide debug info hide these too, same as the normal hitboxes
         if (!enabled || CombatState.panic || mc.level == null || mc.showOnlyReducedInfo() || ctx.consumers() == null) return;
-        Vec3 cam = mc.gameRenderer.getMainCamera().position();
+        Vec3 cam = mc.gameRenderer.mainCamera().position();
         PoseStack matrices = ctx.matrices() != null ? ctx.matrices() : new PoseStack();
         PoseStack.Pose entry = matrices.last();
         VertexConsumer buf = ctx.consumers().getBuffer(RenderTypes.debugQuads());

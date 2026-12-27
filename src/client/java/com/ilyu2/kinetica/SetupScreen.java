@@ -2,7 +2,7 @@ package com.ilyu2.kinetica;
 
 import java.util.function.Consumer;
 import net.minecraft.client.Camera;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -118,21 +118,21 @@ public final class SetupScreen extends Screen {
     public void onClose() {
         CombatState.setupComplete = true;
         CombatState.save();
-        this.minecraft.setScreen(this.parent);
+        this.minecraft.gui.setScreen(this.parent);
     }
 
-    public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
+    public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
         int middle = this.width / 2;
         g.fill(0, 0, this.width, this.height, 0xF00B0B12);
-        g.drawCenteredString(this.font, "Step " + (this.step + 1) + " of 4", middle, 8, 0xFFB7ABFF);
-        g.drawCenteredString(this.font, TITLES[this.step], middle, 22, 0xFFFFFFFF);
-        g.drawCenteredString(this.font, HINTS[this.step], middle, 36, 0xFFC0C0D0);
+        g.centeredText(this.font, "Step " + (this.step + 1) + " of 4", middle, 8, 0xFFB7ABFF);
+        g.centeredText(this.font, TITLES[this.step], middle, 22, 0xFFFFFFFF);
+        g.centeredText(this.font, HINTS[this.step], middle, 36, 0xFFC0C0D0);
         if (this.step == 3) {
-            g.drawCenteredString(this.font, "Mode: " + this.mode + ", strength: " + this.strength, middle, 70, 0xFFFFFFFF);
-            g.drawCenteredString(this.font, "O opens settings and P is panic mode,", middle, 90, 0xFFFFD452);
-            g.drawCenteredString(this.font, "unless you changed your keys.", middle, 102, 0xFFFFD452);
+            g.centeredText(this.font, "Mode: " + this.mode + ", strength: " + this.strength, middle, 70, 0xFFFFFFFF);
+            g.centeredText(this.font, "O opens settings and P is panic mode,", middle, 90, 0xFFFFD452);
+            g.centeredText(this.font, "unless you changed your keys.", middle, 102, 0xFFFFD452);
         }
-        super.render(g, mouseX, mouseY, delta);
+        super.extractRenderState(g, mouseX, mouseY, delta);
     }
 
     public boolean isPauseScreen() { return false; }
