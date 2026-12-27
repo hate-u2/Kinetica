@@ -1,0 +1,45 @@
+{
+  "targets": {
+    "swap": {}
+  },
+  "passes": [
+    {
+      "vertex_shader": "minecraft:core/screenquad",
+      "fragment_shader": "kinetica:post/combat",
+      "inputs": [
+        {
+          "sampler_name": "In",
+          "target": "minecraft:main",
+          "bilinear": true
+        }
+      ],
+      "output": "swap",
+      "uniforms": {
+        "CombatConfig": [
+          { "name": "Chromatic", "type": "float", "value": 0.28 },
+          { "name": "RadialBlur", "type": "float", "value": 0.18 },
+          { "name": "Desaturation", "type": "float", "value": 0.04 },
+          { "name": "Exposure", "type": "float", "value": 0.04 },
+          { "name": "Vignette", "type": "float", "value": 0.08 }
+        ]
+      }
+    },
+    {
+      "vertex_shader": "minecraft:core/screenquad",
+      "fragment_shader": "minecraft:post/blit",
+      "inputs": [
+        {
+          "sampler_name": "In",
+          "target": "swap",
+          "bilinear": true
+        }
+      ],
+      "output": "minecraft:main",
+      "uniforms": {
+        "BlitConfig": [
+          { "name": "ColorModulate", "type": "vec4", "value": [1.0, 1.0, 1.0, 1.0] }
+        ]
+      }
+    }
+  ]
+}

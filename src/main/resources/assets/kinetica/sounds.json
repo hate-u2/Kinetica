@@ -1,0 +1,22 @@
+{
+  "enhanced_explosion": {
+    "sounds": [
+      {
+        "name": "kinetica:positional/explode1",
+        "volume": 0.65
+      },
+      {
+        "name": "kinetica:positional/explode2",
+        "volume": 0.65
+      },
+      {
+        "name": "kinetica:positional/explode3",
+        "volume": 0.65
+      },
+      {
+        "name": "kinetica:positional/explode4",
+        "volume": 0.65
+      }
+    ]
+  }
+}

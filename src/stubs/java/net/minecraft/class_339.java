@@ -1,2 +1,0 @@
-package net.minecraft;
-public abstract class class_339 implements class_364,class_4068{public boolean field_22763,field_22764;public void method_25355(class_2561 t){}public void method_47400(class_7919 t){}public void method_25358(int w){}public int method_25364(){return 0;}public int method_25368(){return 0;}public void method_46419(int y){}public void method_46421(int x){}public int method_46426(){return 0;}public int method_46427(){return 0;}}

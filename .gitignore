@@ -41,4 +41,6 @@ Desktop.ini
 .zip
 
 # Ignore everything inside cloudflare
-/cloudflare/**
+/cloudflare/***
+run/
+tools/.cache/

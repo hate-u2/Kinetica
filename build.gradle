@@ -1,35 +1,57 @@
-plugins { id 'java' }
+plugins {
+    id 'net.fabricmc.fabric-loom-remap' version "${loom_version}"
+}
 
-version = '5.0.22'
-def base = 'base/compiled-parts.jar'   // the part of the mod that's already built, this is NOT your finished jar
+version = project.mod_version
+group = project.maven_group
 
-// stubs are fake Minecraft and Fabric methods so it compiles, they don't ship
-sourceSets { stubs }
+base {
+    archivesName = project.archives_base_name
+}
+
+repositories {
+}
+
+loom {
+    splitEnvironmentSourceSets()
+
+    mods {
+        "kinetica" {
+            sourceSet sourceSets.main
+            sourceSet sourceSets.client
+        }
+    }
+}
 
 dependencies {
-    compileOnly sourceSets.stubs.output
-    compileOnly files(base)
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    mappings loom.officialMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+}
+
+def modVersion = project.version
+
+processResources {
+    inputs.property "version", modVersion
+    filesMatching(["fabric.mod.json", "kinetica-version.txt"]) {
+        expand "version": modVersion
+    }
 }
 
 tasks.withType(JavaCompile).configureEach {
     options.release = 21
-    options.encoding = 'UTF-8'
 }
 
-processResources {
-    inputs.property 'version', project.version
-    filesMatching(['fabric.mod.json', 'kinetica-version.txt']) { expand 'version': project.version }
+java {
+    withSourcesJar()
+    sourceCompatibility = JavaVersion.VERSION_21
+    targetCompatibility = JavaVersion.VERSION_21
 }
 
-jar {
-    from(zipTree(base))
-    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
-}
-
-// puts your finished mod in dist/
+// copies the finished mod into dist/
 tasks.register('dist', Copy) {
-    from jar
+    from remapJar
     into 'dist'
-    doLast { println "\nYour mod: ${file("dist/kinetica-${version}.jar")}\n" }
 }
 build.finalizedBy 'dist'
