@@ -1,10 +1,14 @@
 package com.ilyu2.kinetica;
 
 import java.net.URI;
-import java.net.http.*;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
-import java.util.regex.*;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.toasts.SystemToast;
@@ -14,7 +18,7 @@ import net.minecraft.network.chat.Component;
 // Update notice: asks Modrinth once per launch and shows a popup on the title screen
 public final class UpdateCheck {
     private static final String URL = "https://api.modrinth.com/v2/project/kinetica-hateu2/version"
-            + "?loaders=%5B%22fabric%22%5D&game_versions=%5B%221.21.11%22%5D";
+            + "?loaders=%5B%22fabric%22%5D&game_versions=%5B%2226.3%22%5D";
     private static final Pattern VERSION = Pattern.compile(
             "\"version_number\"\\s*:\\s*\"[^\"0-9]*([0-9]+(?:\\.[0-9]+)*)");
     private static volatile String newer;   // set when Modrinth has something newer
