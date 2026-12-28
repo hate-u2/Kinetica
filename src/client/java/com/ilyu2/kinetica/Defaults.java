@@ -108,6 +108,8 @@ public final class Defaults {
         MotionBlur.load(new java.util.Properties());
         Hitboxes.load(new java.util.Properties());
         CartFx.load(new java.util.Properties());
+        Finishers.load(new java.util.Properties());
+        SkyFx.load(new java.util.Properties());
         NightMode.load(new java.util.Properties());
         Badge.load(new java.util.Properties());
         KineticaFx.showEverything();

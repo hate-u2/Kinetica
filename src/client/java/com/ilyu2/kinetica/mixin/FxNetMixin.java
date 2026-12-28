@@ -1,5 +1,6 @@
 package com.ilyu2.kinetica.mixin;
 import com.ilyu2.kinetica.CartFx;
+import com.ilyu2.kinetica.Finishers;
 import com.ilyu2.kinetica.KineticaFx;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientPacketListener;
@@ -18,9 +19,13 @@ public abstract class FxNetMixin {
     @Inject(method = "handleEntityEvent", at = @At("HEAD"))
     private void kineticafx$pop(ClientboundEntityEventPacket packet, CallbackInfo ci) {
         Minecraft mc = Minecraft.getInstance();
-        if (!mc.isSameThread() || packet.getEventId() != 35 || mc.level == null) return;
+        if (!mc.isSameThread() || mc.level == null) return;
+        byte id = packet.getEventId();
+        if (id != 35 && id != 3) return;
         Entity e = packet.getEntity(mc.level);
-        if (e != null) KineticaFx.totemPop(e);
+        if (e == null) return;
+        if (id == 35) KineticaFx.totemPop(e);
+        else Finishers.died(e);
     }
     @Inject(method = "handleExplosion", at = @At("HEAD"))
     private void kineticafx$wind(ClientboundExplodePacket packet, CallbackInfo ci) {
@@ -34,6 +39,9 @@ public abstract class FxNetMixin {
     }
     @Inject(method = "handleDamageEvent", at = @At("HEAD"))
     private void kineticafx$damage(ClientboundDamageEventPacket packet, CallbackInfo ci) {
-        if (Minecraft.getInstance().isSameThread()) KineticaFx.damaged(packet.entityId());
+        if (Minecraft.getInstance().isSameThread()) {
+            KineticaFx.damaged(packet.entityId());
+            Finishers.damaged(packet);
+        }
     }
 }
