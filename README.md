@@ -33,6 +33,12 @@ Kinetica is a client side Fabric mod that aims to make your PvP experience more 
 - Clean fire arrow trail and a ring under TNT carts that lights up when fire gets close
 - With Music on, the blast echoes on the next beat and arrows pulse with the song
 
+### Finishers
+- A short sign-off when you get the kill: crystal, anchor, cart, mace, spear, sword, axe and bow each have their own
+- Experimental: a sky ripple from where they died, in your own hex colour that stays 5 to 10 seconds (off by default)
+- Optional UHC style lightning strike on the dead, for your kills or every death
+- With Music on, each one echoes on the next beat. Toggles and previews are in the Finishers tab
+
 ### Kinetica badge
 - Players using Kinetica get a small icon on their nametag and in the tab list. Turning off "Show badges" only hides them on your screen, others still see yours. Needs a free badge server, see `cloudflare/SETUP.md` (that file also lists what gets sent)
 
@@ -40,6 +46,10 @@ Kinetica is a client side Fabric mod that aims to make your PvP experience more 
 - Effects follow the beat of your music player or browser
 - Optional timed lyrics from [LRCLIB](https://lrclib.net) with words that light up as they play, on your screen or placed in the world. Off by default; when on, the song name and artist are sent to lrclib.net
 - Voice chat apps like Discord aren't listened to. Discord opened in a browser still is
+
+- A bass wave that grows while the low end holds and bursts when it lets go
+
+- Custom sky colour (Visuals tab), with optional music ripples and rainbow
 
 ### Night toggle
 - Keeps your sky at midnight (Visuals tab)

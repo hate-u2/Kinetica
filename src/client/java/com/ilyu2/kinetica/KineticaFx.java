@@ -67,6 +67,7 @@ public final class KineticaFx implements ClientModInitializer {
         loadConfig();
         Hitboxes.init();
         CartFx.init();
+        Finishers.init();
         Badge.init();
         UpdateCheck.init();
         if (!CombatState.setupComplete) showEverything();
@@ -101,6 +102,8 @@ public final class KineticaFx implements ClientModInitializer {
             MotionBlur.load(p);
             Hitboxes.load(p);
             CartFx.load(p);
+            Finishers.load(p);
+            SkyFx.load(p);
             Badge.load(p);
             NightMode.load(p);
         } catch (Exception ignored) { }
@@ -115,6 +118,8 @@ public final class KineticaFx implements ClientModInitializer {
         MotionBlur.save(p);
         Hitboxes.save(p);
         CartFx.save(p);
+        Finishers.save(p);
+        SkyFx.save(p);
         Badge.save(p);
         NightMode.save(p);
         try (Writer w = Files.newBufferedWriter(configFile())) { p.store(w, "Kinetica totem and wind effects"); }
@@ -291,8 +296,8 @@ public final class KineticaFx implements ClientModInitializer {
     static void renderWorld(WorldRenderContext ctx) {
         ACTIVE.removeIf(f -> f.age() > (f.type == POP ? POP_LIFE : BURST_LIFE));
         Minecraft mc = Minecraft.getInstance();
-        boolean sword = SwordFx.hasEffects(), carts = CartFx.hasEffects(), words = Lyrics.inWorld();
-        if ((ACTIVE.isEmpty() && !sword && !carts && !words && !MusicFx.ringActive()) || CombatState.visualStrength() <= 0 || mc.player == null) return;
+        boolean sword = SwordFx.hasEffects(), carts = CartFx.hasEffects(), words = Lyrics.inWorld(), finishers = Finishers.hasEffects(), skies = SkyFx.hasEffects();
+        if ((ACTIVE.isEmpty() && !sword && !carts && !finishers && !skies && !words && !MusicFx.ringActive() && !MusicFx.bassActive()) || CombatState.visualStrength() <= 0 || mc.player == null) return;
         Vec3 cam = mc.gameRenderer.getMainCamera().position();
         Vector3fc left = mc.gameRenderer.getMainCamera().leftVector();
         if (ctx.consumers() == null) return;
@@ -314,9 +319,12 @@ public final class KineticaFx implements ClientModInitializer {
                 updraft(x, y, z, left, t, fade);
             }
         }
+        SkyFx.render(cam, strength);      // first, so everything else draws over it
         SwordFx.render(cam);
         CartFx.render(cam);
+        Finishers.render(cam);
         MusicFx.renderRing(mc.player.position(), cam, strength);
+        MusicFx.renderBass(mc.player.position(), cam, strength);
         if (words && !CombatState.panic) Lyrics.world(ctx, matrices, cam);      // last, it draws text
     }
 
@@ -386,6 +394,11 @@ public final class KineticaFx implements ClientModInitializer {
         }
     }
 
+    // one corner of a flat see-through quad, used by the sky ripple
+    static void vertex(float[] p, int color, int alpha) {
+        buf.addVertex(mat, p[0], p[1], p[2]).setColor(color >> 16 & 255, color >> 8 & 255, color & 255, alpha);
+    }
+
     // thin line with a glow under it
     static void glowLine(float x1, float y1, float z1, float x2, float y2, float z2, int color, float fade, float width) {
         int alpha = (int) clamp(245 * fade, 0, 245), glow = (int) clamp(90 * fade * CombatState.settingsShockwaveGlow, 0, 200);
@@ -420,6 +433,7 @@ public final class KineticaFx implements ClientModInitializer {
         float strength = CombatState.visualStrength() * CombatState.settingsHud;
         int w = ctx.guiWidth(), h = ctx.guiHeight();
         if (totemEffect && popFlash) corners(ctx, w, h, pulse(popAt) * popPower * strength);
+        corners(ctx, w, h, Finishers.cornerPulse() * CombatState.settingsHud);
         if (windEffect) arrows(ctx, w, h, pulse(windAt) * windPower * strength * windLines);
     }
     // enemy pop: gold corners around your crosshair

@@ -132,7 +132,7 @@ public final class SwordFx {
                     pen.sparks(r, 10, t, 0xFFFFFF);
                 }
             }
-            if (h.kill) {                // kill: blades of light shoot up
+            if (h.kill && !(Finishers.enabled && Finishers.TYPES[h.type == CLEAVE ? Finishers.AXE : Finishers.SWORD])) {   // kill, finishers off
                 for (int i = 0; i < 9; i++) {
                     double a = i * Math.PI * 2 / 9;
                     float u = (float) Math.cos(a) * 0.65f, d = (float) Math.sin(a) * 0.65f;

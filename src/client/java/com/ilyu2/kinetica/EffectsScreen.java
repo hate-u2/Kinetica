@@ -22,7 +22,7 @@ import net.minecraft.client.gui.components.Button.Builder;
 
 @Environment(EnvType.CLIENT)
 public final class EffectsScreen extends Screen {
-   private static final List<String> CATEGORIES = List.of("Camera", "Mace", "Sword PvP", "Cart PvP", "Particles", "Visuals", "Hitboxes", "Motion Blur", "Events", "Audio", "HUD", "Cosmetics", "Totem & Wind", "Music");
+   private static final List<String> CATEGORIES = List.of("Camera", "Mace", "Sword PvP", "Cart PvP", "Finishers", "Particles", "Visuals", "Hitboxes", "Motion Blur", "Events", "Audio", "HUD", "Cosmetics", "Totem & Wind", "Music");
    private final Screen parent;
    private String selectedCategory = "Camera";
    private String selectedMacePage = "Main";
@@ -241,6 +241,7 @@ public final class EffectsScreen extends Screen {
       this.named("Sword PvP effects", "Turns all Sword PvP effects on or off.",
          com.ilyu2.kinetica.SwordPvpState.enabled("enabled"), v -> com.ilyu2.kinetica.SwordPvpState.setEnabled("enabled", v));
       this.named("Weapon flourishes", "Extra shapes for sword, axe, shield, bow and crossbow.", KineticaFx.swordFx, v -> { KineticaFx.swordFx = v; KineticaFx.saveConfig(); });
+      this.named("Finishers", "A short effect when you get the kill, different for each weapon.", Finishers.enabled, v -> { Finishers.enabled = v; KineticaFx.saveConfig(); });
       this.named("Totem pop wings", "Wings and shards when a totem pops.", KineticaFx.totemEffect, v -> { KineticaFx.totemEffect = v; KineticaFx.saveConfig(); });
       this.named("Wind charge effects", "Gusts and arrows when a wind charge bursts.", KineticaFx.windEffect, v -> { KineticaFx.windEffect = v; KineticaFx.saveConfig(); });
       this.flag("Particle mode", com.ilyu2.kinetica.CombatState.particleModeEnabled, v -> com.ilyu2.kinetica.CombatState.particleModeEnabled = v);
@@ -277,6 +278,13 @@ public final class EffectsScreen extends Screen {
             this.flag("Show badges", Badge.enabled, v -> { Badge.enabled = v; KineticaFx.saveConfig(); });
             this.head("Sky");
             this.flag("Permanent night", NightMode.enabled, v -> { NightMode.enabled = v; KineticaFx.saveConfig(); });
+            this.head("Custom sky colour (experimental)");
+            this.flag("Custom sky", SkyFx.custom, v -> { SkyFx.custom = v; KineticaFx.saveConfig(); });
+            this.range("Sky colour strength", SkyFx.strength, v -> { SkyFx.strength = v; KineticaFx.saveConfig(); }, 0.1F, 1.0F);
+            this.buildBaseSkyColor();
+            this.head("Sky with music (uses your Listen to pick)");
+            this.musicOnly("Sky reacts to music", SkyFx.reacts, v -> { SkyFx.reacts = v; KineticaFx.saveConfig(); });
+            this.musicOnly("Sky follows rainbow", SkyFx.rainbow, v -> { SkyFx.rainbow = v; KineticaFx.saveConfig(); });
             this.head("Screen");
             this.sliders("Visual strength", "Exposure flash", "Health treatment");
             this.head("Crystal shockwaves");
@@ -299,6 +307,36 @@ public final class EffectsScreen extends Screen {
             this.head("Setting up the shot");
             this.flag("Fire arrow trail", CartFx.arrowTrail, v -> { CartFx.arrowTrail = v; KineticaFx.saveConfig(); });
             this.flag("TNT cart marker", CartFx.marker, v -> { CartFx.marker = v; KineticaFx.saveConfig(); });
+         }
+         case "Finishers" -> {
+            this.head("When you get the kill");
+            this.flag("Finishers", Finishers.enabled, v -> { Finishers.enabled = v; KineticaFx.saveConfig(); });
+            this.flag("Finisher sounds", Finishers.sounds, v -> { Finishers.sounds = v; KineticaFx.saveConfig(); });
+            this.flag("Gold screen corners", Finishers.corners, v -> { Finishers.corners = v; KineticaFx.saveConfig(); });
+            this.range("Finisher size", Finishers.size, v -> { Finishers.size = v; KineticaFx.saveConfig(); }, 0.25F, 2.0F);
+            this.head("Which kills");
+            for (int i = 0; i < Finishers.NAMES.length; i++) {
+               int type = i;
+               this.flag(Finishers.NAMES[i] + " finisher", Finishers.TYPES[i], v -> { Finishers.TYPES[type] = v; KineticaFx.saveConfig(); });
+            }
+            this.head("Experimental: sky ripple (empty colour matches the finisher)");
+            this.flag("Sky ripple", Finishers.sky, v -> { Finishers.sky = v; KineticaFx.saveConfig(); });
+            this.buildSkyColor();
+            this.range("Sky colour seconds", Finishers.skyHold, v -> { Finishers.skyHold = v; KineticaFx.saveConfig(); }, 5.0F, 10.0F);
+            this.head("Lightning strike (only you see it)");
+            this.chips(Finishers.STRIKES, Component::literal, Finishers.lightning, v -> { Finishers.lightning = v; KineticaFx.saveConfig(); });
+            this.full((x, y, w) -> Button.builder(Component.literal("Preview lightning"), button -> {
+               Finishers.previewStrike();
+               this.closeForPreview();
+            }).bounds(x, y, w, 20).build());
+            this.head("Preview");
+            for (int i = 0; i < Finishers.NAMES.length; i++) {
+               int type = i;
+               this.add((x, y, w) -> Button.builder(Component.literal("Preview " + Finishers.NAMES[type].toLowerCase(Locale.ROOT)), button -> {
+                  Finishers.preview(type);
+                  this.closeForPreview();
+               }).bounds(x, y, w, 20).build());
+            }
          }
          case "Hitboxes" -> {
             this.head("Player hitboxes (press your hitbox key to toggle)");
@@ -381,6 +419,44 @@ public final class EffectsScreen extends Screen {
       this.swatches.add(new Swatch(field, () -> Hitboxes.color));
    }
 
+   private void buildBaseSkyColor() {
+      AbstractWidget field = this.full((x, y, w) -> {
+         EditBox box = new EditBox(this.font, x, y, w, 20, Component.literal("Your sky colour"));
+         box.setMaxLength(7);
+         box.setHint(Component.literal("#FFFFFF"));
+         box.setFilter(v -> v.matches("#?[0-9a-fA-F]{0,6}"));
+         box.setValue(SkyFx.color);
+         box.setTooltip(Tooltip.create(Component.literal("Type a hex colour for your sky.")));
+         box.setResponder(v -> {
+            String hex = MotionBlur.hex(v);
+            if (hex.isEmpty()) return;   // still typing
+            SkyFx.color = hex;
+            KineticaFx.saveConfig();
+         });
+         return box;
+      });
+      this.swatches.add(new Swatch(field, () -> SkyFx.color));
+   }
+
+   private void buildSkyColor() {
+      AbstractWidget field = this.full((x, y, w) -> {
+         EditBox box = new EditBox(this.font, x, y, w, 20, Component.literal("Sky colour"));
+         box.setMaxLength(7);
+         box.setHint(Component.literal("#FFFFFF"));
+         box.setFilter(v -> v.matches("#?[0-9a-fA-F]{0,6}"));
+         box.setValue(Finishers.skyColor);
+         box.setTooltip(Tooltip.create(Component.literal("Type a hex colour. Leave it empty to match each finisher.")));
+         box.setResponder(v -> {
+            String hex = MotionBlur.hex(v);
+            if (hex.isEmpty() && !v.isEmpty()) return;   // still typing
+            Finishers.skyColor = hex;
+            KineticaFx.saveConfig();
+         });
+         return box;
+      });
+      this.swatches.add(new Swatch(field, () -> Finishers.skyColor));
+   }
+
    // type a hex colour, then save the ones you like
    private void buildTrailColor() {
       AbstractWidget field = this.full((x, y, w) -> {
@@ -437,6 +513,9 @@ public final class EffectsScreen extends Screen {
       this.musicFlag("Rainbow effects", MusicFx.rainbow, v -> MusicFx.rainbow = v);
       this.musicFlag("Effects around you", MusicFx.ring, v -> MusicFx.ring = v);
       this.musicFlag("Beat camera pulse", MusicFx.camera, v -> MusicFx.camera = v);
+      this.head("Bass visual (needs Windows 10 2004 or newer)");
+      this.musicFlag("Bass visual", MusicFx.bassRing, v -> MusicFx.bassRing = v);
+      this.range("Bass visual size", MusicFx.bassSize, v -> { MusicFx.bassSize = v; KineticaFx.saveConfig(); }, 0.25F, 2.0F);
       this.head("On screen");
       this.musicFlag("Edge glow", MusicFx.edges, v -> MusicFx.edges = v);
       this.musicFlag("Loudness bars", MusicFx.bars, v -> MusicFx.bars = v);
